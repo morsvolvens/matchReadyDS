@@ -14,6 +14,7 @@ type Props = {
   value: FivePointChoice | undefined;
   onChange?: (next: FivePointChoice) => void;
   ariaLabel: string;
+  ariaDescribedBy?: string;
   /** Scheduler / submitted views — no inputs. */
   readOnly?: boolean;
   /** Default true (coach feedback / CMO competency). Linear 1–5 scales omit N/A. */
@@ -42,6 +43,7 @@ export function ScaleRatingCards({
   value,
   onChange,
   ariaLabel,
+  ariaDescribedBy,
   readOnly = false,
   includeNa = true,
   labels,
@@ -54,6 +56,7 @@ export function ScaleRatingCards({
       className="rs-coach-fb-radios"
       role={readOnly ? 'group' : 'radiogroup'}
       aria-label={ariaLabel}
+      aria-describedby={ariaDescribedBy}
     >
       {choices.map((choice) => {
         const selected = value === choice;

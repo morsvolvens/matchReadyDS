@@ -78,7 +78,9 @@ function LinearScaleCards({
   return (
     <div className="rs-scale-field">
       <FormGroup label={`${label} (1–5)`} isRequired fieldId={`${id}-1`}>
-        <p className="rs-scale-field__criteria">{description}</p>
+        <p id={`${id}-criteria`} className="rs-scale-field__criteria">
+          {description}
+        </p>
         <ScaleRatingCards
           name={id}
           includeNa={false}
@@ -88,6 +90,7 @@ function LinearScaleCards({
             if (typeof v === 'number') onChange(v);
           }}
           ariaLabel={label}
+          ariaDescribedBy={`${id}-criteria`}
         />
       </FormGroup>
     </div>
