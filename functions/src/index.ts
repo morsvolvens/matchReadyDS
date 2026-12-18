@@ -58,6 +58,7 @@ import {
   type MailDoc,
 } from './sendMail';
 import { runWeeklyAssignmentsReport } from './weeklyAssignments';
+import { notifyMatchesReleased } from './matchesReleased';
 import { appOrigin } from './appLinks';
 import { appName } from './emailTemplates/shared';
 import {
@@ -1170,6 +1171,38 @@ export const notifyUser = onCall(async (request) => {
   });
   logger.info('notifyUser queued', { mailId, to: email, event });
   return { ok: true, mailId, bodyPreview: String(body).slice(0, 80) };
+});
+
+/**
+ * After a Scheduler releases drafts: email each club's Team Admins and
+ * Contacts-sheet emails one "games ready to confirm" message.
+ * Body: { orgId?: string, matchIds: string[] }
+ */
+export const notifyMatchesReleasedCallable = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError('unauthenticated', 'Sign in required');
+  }
+  const orgId =
+    String(request.data?.orgId ?? '').trim() ||
+    process.env.DEFAULT_ORG_ID ||
+    'lonestar';
+  await assertAssigner(request.auth.uid, orgId);
+  const raw: unknown[] = Array.isArray(request.data?.matchIds)
+    ? request.data.matchIds
+    : [];
+  const matchIds = raw.map((v) => String(v ?? '')).filter(Boolean);
+  if (matchIds.length === 0) {
+    throw new HttpsError('invalid-argument', 'matchIds is required');
+  }
+  if (matchIds.length > 500) {
+    throw new HttpsError('invalid-argument', 'At most 500 matches at a time');
+  }
+  return notifyMatchesReleased({
+    db,
+    orgId,
+    matchIds,
+    enqueue: (mail) => enqueueMail(db, mail),
+  });
 });
 
 /**

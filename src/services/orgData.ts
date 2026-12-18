@@ -1473,12 +1473,12 @@ export async function saveOrgCrewSettings(
   );
 }
 
-/** Release draft matches in Firestore (assigner). */
+/** Release draft matches in Firestore (assigner). Returns the released match ids. */
 export async function releaseDraftMatchesInFirestore(
   orgId: string,
   matches: Match[],
   opts: { all?: boolean; from?: string; to?: string; timeZone?: string },
-): Promise<number> {
+): Promise<string[]> {
   const database = requireDb();
   const toRelease = matches.filter((m) => {
     if (m.status !== 'draft') return false;
@@ -1489,7 +1489,7 @@ export async function releaseDraftMatchesInFirestore(
     return false;
   });
 
-  if (toRelease.length === 0) return 0;
+  if (toRelease.length === 0) return [];
 
   const orgSnap = await getDoc(doc(database, 'orgs', orgId));
   const defaultCrewByLevel = orgSnap.data()?.defaultCrewByLevel as
@@ -1498,7 +1498,7 @@ export async function releaseDraftMatchesInFirestore(
 
   let batch = writeBatch(database);
   let ops = 0;
-  let released = 0;
+  const released: string[] = [];
 
   for (const m of toRelease) {
     let next = applyLevelCrewDefaultsIfStock(m, defaultCrewByLevel);
@@ -1526,7 +1526,7 @@ export async function releaseDraftMatchesInFirestore(
       { merge: true },
     );
     ops += 1;
-    released += 1;
+    released.push(m.id);
     if (ops >= 400) {
       await batch.commit();
       batch = writeBatch(database);
@@ -3791,4 +3791,20 @@ export async function deleteConferenceInvoiceInFirestore(
   await deleteDoc(
     doc(requireDb(), 'orgs', orgId, 'conferenceInvoices', invoiceId),
   );
+}
+
+export type NotifyMatchesReleasedResult = {
+  matches: number;
+  emailsSent: number;
+  warnings: string[];
+};
+
+/** Email Team Admins + club contacts that these released matches need confirming. */
+export async function callNotifyMatchesReleased(
+  matchIds: string[],
+  orgId: string = DEFAULT_ORG,
+): Promise<NotifyMatchesReleasedResult> {
+  const fn = httpsCallable(requireFunctions(), 'notifyMatchesReleasedCallable');
+  const result = await fn({ orgId, matchIds });
+  return result.data as NotifyMatchesReleasedResult;
 }

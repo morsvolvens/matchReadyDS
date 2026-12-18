@@ -13,6 +13,7 @@ import { formatDueBadge } from '@/features/referee/reports/dueCounts';
 import { ReleaseDraftPreviewModal } from '@/features/scheduler/upload/ReleaseDraftPreviewModal';
 import { isFirebaseConfigured } from '@/services/firebase';
 import {
+  callNotifyMatchesReleased,
   callSyncSheet,
   defaultOrgId,
   releaseDraftMatchesInFirestore,
@@ -176,14 +177,28 @@ export function SchedulerUploadPage() {
     }
     setBusy('release');
     try {
-      const n = await releaseDraftMatchesInFirestore(
+      const ids = await releaseDraftMatchesInFirestore(
         defaultOrgId(),
         state.matches,
         { ...opts, timeZone },
       );
+      const n = ids.length;
+      let emailNote = '';
+      if (n > 0) {
+        try {
+          const sent = await callNotifyMatchesReleased(ids);
+          emailNote =
+            sent.emailsSent > 0
+              ? ` Emailed ${sent.emailsSent} Team Admin/contact address(es).`
+              : ' No Team Admin or club contact emails found, so no email was sent.';
+        } catch (err) {
+          console.error('Release email failed', err);
+          emailNote = ' The release worked, but the notification email failed.';
+        }
+      }
       setSyncNote(
         n > 0
-          ? `Released ${n} draft match(es) to teams.`
+          ? `Released ${n} draft match(es) to teams.${emailNote}`
           : 'No draft matches to release.',
       );
       setDraftPreview(null);

@@ -114,7 +114,7 @@ import {
 } from '@/domain/complianceHold';
 import { ComplianceHoldOverlay } from '@/ui/ComplianceHoldOverlay';
 import { notifyComplianceHoldChange } from '@/services/complianceHoldNotify';
-import { defaultOrgId, releaseDraftMatchesInFirestore, clearMatchForfeitInFirestore, createGameRequestInFirestore, patchGameRequestContentInFirestore, saveComplianceHoldInFirestore, saveMatchCrewAssignment, saveMatchDetailsInFirestore, saveMatchForfeitInFirestore, saveMatchPlayedForfeitInFirestore, saveMatchRaiseHandInterest, saveMatchWorkflowInFirestore, callMatchSelfService } from '@/services/orgData';
+import { defaultOrgId, releaseDraftMatchesInFirestore, callNotifyMatchesReleased, clearMatchForfeitInFirestore, createGameRequestInFirestore, patchGameRequestContentInFirestore, saveComplianceHoldInFirestore, saveMatchCrewAssignment, saveMatchDetailsInFirestore, saveMatchForfeitInFirestore, saveMatchPlayedForfeitInFirestore, saveMatchRaiseHandInterest, saveMatchWorkflowInFirestore, callMatchSelfService } from '@/services/orgData';
 import { callNotifyMatchChange } from '@/services/notify';
 import {
   formatRaiseHandInterestSlots,
@@ -1045,14 +1045,26 @@ export function MatchDetailPage() {
     }
     setReleaseBusy(true);
     try {
-      const n = await releaseDraftMatchesInFirestore(defaultOrgId(), [match], {
+      const ids = await releaseDraftMatchesInFirestore(defaultOrgId(), [match], {
         all: true,
       });
-      notify(
-        n > 0 ? 'Released to teams' : 'This match is no longer a draft',
-        n > 0 ? 'success' : 'info',
-      );
       refresh();
+      if (ids.length === 0) {
+        notify('This match is no longer a draft', 'info');
+        return;
+      }
+      try {
+        const sent = await callNotifyMatchesReleased(ids);
+        notify(
+          sent.emailsSent > 0
+            ? `Released to teams. Emailed ${sent.emailsSent} Team Admin/contact address(es).`
+            : 'Released to teams. No Team Admin or club contact emails found, so no email was sent.',
+          sent.emailsSent > 0 ? 'success' : 'warning',
+        );
+      } catch (err) {
+        console.error('Release email failed', err);
+        notify('Released to teams, but the notification email failed.', 'warning');
+      }
     } catch (err) {
       console.error('Failed to release match', err);
       notify('Could not release this match. Try again.', 'error');
