@@ -57,28 +57,41 @@ The maintainer is the DSRRS Secretary, acting as volunteer technical admin. He i
 - `docs/EMAIL.md`: Resend email setup
 - `docs/PRD.md`, `docs/IMPLEMENTATION_SPEC.md`: product and technical spec
 
-## Current status (Nov 15, 2026)
+## Current status (Dec 17, 2026)
 
-Work is on branch `dsrrs/rebrand` (not pushed; check whether `origin` is the society's repo or a colleague's before pushing).
+Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/matchReadyDS (the Secretary's own fork). Not merged into `main`. First live testing with two testers: Saturday Dec 19, 2026.
 
 ### Done
-- **Branding via env vars** (`src/config/brand.ts`, defaults keep upstream behavior): `VITE_APP_NAME=matchReadyDS`, `VITE_PUBLIC_CONTACT_EMAIL`, `VITE_BRAND_ICON_DIR=/brand/dsrrs` (seal logo + app icons in `public/brand/dsrrs/`). `IS_DSRRS` (from `VITE_DEFAULT_ORG_ID=dsrrs`) switches in DSRRS text for the privacy policy, About page and sign-in "about" section.
+- **Branding via env vars** (`src/config/brand.ts`, defaults keep upstream behavior): `VITE_APP_NAME=matchReadyDS`, `VITE_PUBLIC_CONTACT_EMAIL`, `VITE_BRAND_ICON_DIR=/brand/dsrrs`. Icons in `public/brand/dsrrs/` are the magnolia logo (flower on navy for installed-app icons; `wordmark.png` = flower + name). `IS_DSRRS` (from `VITE_DEFAULT_ORG_ID=dsrrs`) switches in DSRRS text for the privacy policy, About page and sign-in "about" section.
 - **Privacy policy:** DSRRS draft in `src/features/public/privacyPolicyContent.dsrrs.ts`, still marked "DRAFT: not yet adopted" pending Executive Committee approval.
-- **Test Firebase project `dsrrs-matchready-test`:** `.firebaserc` points only here. Firestore (us-central1) + rules/indexes deployed, Google sign-in on, Blaze plan. The Secretary's account has `assigner` + `official` roles in `orgs/dsrrs/members`.
-- **Sheet sync works:** test sheet "DSRRS matchReadyDS Schedule (test)" (tabs Schedule, Contacts, Locations, How to use; warn-only data validation). Service account `sheet-sync@dsrrs-matchready-test.iam.gserviceaccount.com` has Editor access; its key is the `GOOGLE_SERVICE_ACCOUNT_JSON` secret. Eight sheet functions deployed (syncSheet, sheetPoll, updateMatchSchedule, proposalWriteback, createMatch, approveFixtureRequest, submitTeamLinkRequests, reviewTeamLinkRequest). First sync succeeded.
-- **Functions params:** `functions/.env.dsrrs-matchready-test` (gitignored, local only) sets `DEFAULT_ORG_ID=dsrrs`, `APP_ORIGIN=http://localhost:5173`, and email defaults.
+- **Venue address optional** on fixture requests (only venue name required), in the form, `demoStore` and `approveFixtureRequest`.
+- **Test Firebase project `dsrrs-matchready-test`:** `.firebaserc` points only here. Firestore (us-central1) + rules/indexes deployed, Google sign-in on, Blaze plan. The Secretary's account has `official`, `teamAdmin`, `cmo` and `assigner` roles in `orgs/dsrrs/members`.
+- **Hosting:** live at https://dsrrs-matchready-test.web.app (deployed Dec 17). `.env.production.local` (gitignored, used only by `npm run build`) sets `VITE_DEMO_MODE=false` and `VITE_APP_ORIGIN` to that URL. Redeploy with `npm run build` then `npx firebase deploy --only hosting`.
+- **Sheet sync works:** test sheet "DSRRS matchReadyDS Schedule (test)" (tabs Schedule, Contacts, Locations, How to use; warn-only data validation). Service account `sheet-sync@dsrrs-matchready-test.iam.gserviceaccount.com` has Editor access; its key is the `GOOGLE_SERVICE_ACCOUNT_JSON` secret.
+- **Deployed functions (14):** approveFixtureRequest, confirmMatchChange, createMatch, matchSelfService, notifyMatchChangeCallable, notifyUser, processOutboundMail, proposalWriteback, reviewTeamLinkRequest, sendTestEmail, sheetPoll, submitTeamLinkRequests, syncSheet, updateMatchSchedule. Not deployed: sheetWebhook, card-report reopen/unlock, deleteOrgMemberAccount, matchCalendar functions and others.
+- **Email works end to end:** Resend, sending from `matchReadyDS <matchready@mail.dsrrs.org>`. `RESEND_API_KEY` is a real secret in Secret Manager.
+- **Domain dsrrs.org** (bought Nov 2026, DNS at Cloudflare). `mail.dsrrs.org` is verified in Resend (DKIM/SPF records grey-cloud; leave them alone). `dsrrs.org` redirects (301) to `www.dsrrs.org` via a Cloudflare redirect rule plus a proxied placeholder `A @ 192.0.2.1`; keep that record.
+- **Functions params:** `functions/.env.dsrrs-matchready-test` (gitignored, local only) sets `DEFAULT_ORG_ID=dsrrs`, `APP_ORIGIN=https://dsrrs-matchready-test.web.app`, `RESEND_FROM_EMAIL`, and empty `MATCH_CALENDAR_*`. Changing a param means redeploying the functions that read it.
+- **Website docs (Claude Docs):** testing plan, Team Admin guide, Referee guide, and "About matchReadyDS" (copy of the in-app Info → Overview). The guides still contain a "[matchReadyDS link]" placeholder.
 
 ### Not done yet
-- **Competitions:** need the exact True South names. There is no in-app editor; set `competitions` on `orgs/dsrrs` in Firestore, and add a matching dropdown to the sheet's `competition` column.
+- **Google sign-in on the hosted site:** the OAuth web client ("Web client (auto created by Google Service)" in Google Cloud → APIs & Services → Credentials) needs origin `https://dsrrs-matchready-test.web.app` and redirect URI `https://dsrrs-matchready-test.web.app/__/auth/handler`, otherwise `redirect_uri_mismatch`. Confirm sign-in works before testers arrive.
+- **Sign in with Apple** button shows but Apple sign-in is not set up; tapping it errors. Testers should use Google.
+- **Custom domain** (e.g. `app.dsrrs.org`) not set up. If added: Firebase Hosting custom domain, Cloudflare DNS (grey cloud), OAuth origin + redirect URI, and update `APP_ORIGIN` / `VITE_APP_ORIGIN`.
+- **Competitions:** need the exact True South names. There is no in-app editor; set `competitions` on `orgs/dsrrs` in Firestore, and add a matching dropdown to the sheet's `competition` column. A blank competition still falls back to the Lonestar default.
 - **Fees:** enter in Scheduler → Schedule → Crew defaults. Check whether the app supports the $200-per-team maximum.
 - **Fill Locations and Contacts** in the sheet for the 3–5 pilot clubs.
-- **Email:** `RESEND_API_KEY` and `AERODATABOX_API_KEY` are placeholder secrets; email functions are not deployed. Needs a society Resend account (`docs/EMAIL.md`).
+- **`AERODATABOX_API_KEY`** is still a placeholder secret.
 - **Sheet webhook** (auto-sync on edit) not set up; `SHEET_WEBHOOK_SECRET` exists but the Apps Script and `sheetWebhook` function are not deployed. Sync with the Upload button or the daily `sheetPoll`.
-- **Hosting:** app not published; runs on localhost only.
-- **Ownership:** Firebase project, test sheet and GitHub repo are under the Secretary's personal accounts. Add deepsouthrugbyreferees@gmail.com as owner before the pilot.
+- **Texas travel text** (Dallas/Houston/etc.) still needs replacing with the Gulf South rule.
+- **Ownership:** Firebase project, test sheet, GitHub repo, domain and Resend are under personal accounts. Add deepsouthrugbyreferees@gmail.com as owner before the pilot.
 
 ### Gotchas found
 - The README's "Scheduler → Org" screen no longer exists: fees are under Schedule → Crew defaults, Sheet ID/sync under Upload.
 - `firebase deploy --only functions:…` still requires **every** secret and param the codebase defines, even for functions not being deployed.
 - A kickoff typed as `1100` (no colon) syncs as midnight. Use `11:00 AM`.
 - The local dev server stops whenever the Claude desktop app restarts; run `npm run dev` from VS Code's terminal to keep it up.
+- Run only **one** `npm run dev` at a time; two at once coincided with the Secretary losing the `assigner` role (re-added in the console).
+- On `*.web.app` the app uses that host as the Firebase auth domain (`resolveAuthDomain` in `src/services/firebase.ts`), so every new hosted address needs its own OAuth origin + redirect URI.
+- `VITE_DEMO_MODE` defaults to **on** when unset; production builds must set it to `false`.
+- In PowerShell, `git push` output shows in red as an "error" even when it succeeds; check the last line.
