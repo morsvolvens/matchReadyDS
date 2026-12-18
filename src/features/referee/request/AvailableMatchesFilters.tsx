@@ -16,6 +16,7 @@ import { genderLabel, type MatchGender } from '@/domain/types';
 import { RsDateField } from '@/ui/RsDateField';
 import { RsMultiFilterSelect } from '@/ui/RsMultiFilterSelect';
 import './request.css';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 export type AvailableMatchesFilterState = {
   date: string | null;
@@ -77,7 +78,7 @@ export function AvailableMatchesFilters({
   }, [location.pathname, location.search]);
 
   const showCompetitions = options.competitions.length > 1;
-  const showTiers = options.levels.length > 0;
+  const showTiers = SHOW_MATCH_TIER && options.levels.length > 0;
   const showGenders =
     options.genders.length > 1 &&
     !competitionsEncodeGender(options.competitions);

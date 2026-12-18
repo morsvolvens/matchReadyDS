@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/config/brand';
+import { SHOW_TRAVEL_SUPPORT, APP_NAME } from '@/config/brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './match-detail.css';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -2618,31 +2618,33 @@ export function MatchDetailPage() {
             </div>
           )}
 
-          <div className="rs-detail-editor__group">
-            <h3 className="rs-detail-section__sublabel">Travel support</h3>
-            <div className="rs-detail-editor__checks">
-              <Checkbox
-                id="match-flight-provided"
-                label="Flight provided"
-                isChecked={detailsDraft.flightProvided}
-                onChange={(_event, checked) =>
-                  setDetailsDraft((draft) =>
-                    draft ? { ...draft, flightProvided: checked } : draft,
-                  )
-                }
-              />
-              <Checkbox
-                id="match-lodging-provided"
-                label="Lodging provided"
-                isChecked={detailsDraft.housingProvided}
-                onChange={(_event, checked) =>
-                  setDetailsDraft((draft) =>
-                    draft ? { ...draft, housingProvided: checked } : draft,
-                  )
-                }
-              />
+          {SHOW_TRAVEL_SUPPORT && (
+            <div className="rs-detail-editor__group">
+              <h3 className="rs-detail-section__sublabel">Travel support</h3>
+              <div className="rs-detail-editor__checks">
+                <Checkbox
+                  id="match-flight-provided"
+                  label="Flight provided"
+                  isChecked={detailsDraft.flightProvided}
+                  onChange={(_event, checked) =>
+                    setDetailsDraft((draft) =>
+                      draft ? { ...draft, flightProvided: checked } : draft,
+                    )
+                  }
+                />
+                <Checkbox
+                  id="match-lodging-provided"
+                  label="Lodging provided"
+                  isChecked={detailsDraft.housingProvided}
+                  onChange={(_event, checked) =>
+                    setDetailsDraft((draft) =>
+                      draft ? { ...draft, housingProvided: checked } : draft,
+                    )
+                  }
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <FormGroup fieldId="match-notes" label="Match notes">
             <TextArea
@@ -2822,7 +2824,7 @@ export function MatchDetailPage() {
                 </div>
               </div>
             )}
-            {showMatchEconomics && (
+            {showMatchEconomics && SHOW_TRAVEL_SUPPORT && (
               <div className="rs-detail-meta__row">
                 <span className="rs-detail-meta__label">Travel</span>
                 <div className="rs-detail-meta__value">

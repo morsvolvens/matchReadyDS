@@ -34,6 +34,7 @@ import { useScheduleListSections } from '@/ui/useScheduleListSections';
 import { FilterDialog } from '@/ui/FilterDialog';
 import { MatchFilterSummary } from '@/ui/MatchFilterSummary';
 import './request.css';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 const OPEN_MATCHES_PATH = '/referee/appointments/open';
 
@@ -358,13 +359,15 @@ export function GlobalRequestPage() {
             label: value,
           }))}
         />
-        <RsFilterSelect
-          label="Tier"
-          value={draft.level}
-          onChange={(next) => updateDraft('level', next)}
-          placeholder="All tiers"
-          options={draftOptions.levels.map((value) => ({ value, label: value }))}
-        />
+        {SHOW_MATCH_TIER ? (
+          <RsFilterSelect
+            label="Tier"
+            value={draft.level}
+            onChange={(next) => updateDraft('level', next)}
+            placeholder="All tiers"
+            options={draftOptions.levels.map((value) => ({ value, label: value }))}
+          />
+        ) : null}
         <RsFilterSelect
           label="Gender"
           value={draft.gender}

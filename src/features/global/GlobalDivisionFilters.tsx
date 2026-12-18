@@ -9,6 +9,7 @@ import {
 } from '@/domain/divisionFilters';
 import { RsDateField } from '@/ui/RsDateField';
 import { RsFilterSelect } from '@/ui/RsFilterSelect';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 /** Comp / level / gender filters derived from the current dataset. */
 export function GlobalDivisionFilters({
@@ -77,6 +78,7 @@ export function GlobalDivisionFilters({
   const secondaryUnlocked =
     !stageSecondary || !showCompetitionSelect || competitionFilter != null;
   const showLevels =
+    SHOW_MATCH_TIER &&
     !hideLevels &&
     secondaryUnlocked &&
     (showSingleLevel ? options.levels.length > 0 : options.levels.length > 1);

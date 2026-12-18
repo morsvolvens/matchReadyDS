@@ -4,6 +4,7 @@ import {
   type GameplayFormat,
 } from '@/domain/matchGameplayFormat';
 import type { Match, MatchGender } from '@/domain/types';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 export type MatchEventType = 'league' | 'exhibition' | 'tournament';
 export type MatchFormatChoice = 'xvs' | '10s' | '7s';
@@ -189,7 +190,7 @@ export function matchDivisionSummaryLabels(
   const division = parseMatchDivision(match, tierOptions);
   const labels = [genderLabelFn(division.gender)];
   if (division.eventType === 'league') {
-    labels.push(division.tier);
+    if (SHOW_MATCH_TIER) labels.push(division.tier);
   } else {
     labels.push(matchEventTypeLabel(division.eventType));
   }

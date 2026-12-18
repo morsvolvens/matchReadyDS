@@ -10,6 +10,12 @@ export const DEPLOY_ORG_ID =
   import.meta.env.VITE_DEFAULT_ORG_ID?.trim() || 'lonestar';
 export const IS_DSRRS = DEPLOY_ORG_ID === 'dsrrs';
 
+/** Show the Tier/level classification (pickers, labels, filters). DSRRS: competition carries it. */
+export const SHOW_MATCH_TIER = !IS_DSRRS;
+
+/** Show flight/lodging (travel support) flags. DSRRS: not used; mileage only. */
+export const SHOW_TRAVEL_SUPPORT = !IS_DSRRS;
+
 export const PUBLIC_CONTACT_EMAIL_DEFAULT = 'rabbitholeapps26@gmail.com';
 
 export const PUBLIC_CONTACT_EMAIL =

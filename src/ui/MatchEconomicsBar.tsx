@@ -1,3 +1,4 @@
+import { SHOW_TRAVEL_SUPPORT } from '@/config/brand';
 import type { CrewSlot, Match, OrgSettings } from '@/domain/types';
 import { feeForSlot } from '@/domain/economics';
 
@@ -20,12 +21,12 @@ export function MatchEconomicsBar({
       aria-label="Match pay for you"
     >
       <span className="rs-econ-row__fee">${fee.toFixed(0)}</span>
-      {match.flightProvided && (
+      {SHOW_TRAVEL_SUPPORT && match.flightProvided && (
         <span className="rs-perk-icon" title="Flight provided">
           Flight
         </span>
       )}
-      {match.housingProvided && (
+      {SHOW_TRAVEL_SUPPORT && match.housingProvided && (
         <span className="rs-perk-icon" title="Lodging provided">
           Lodging
         </span>

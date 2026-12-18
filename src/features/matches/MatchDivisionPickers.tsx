@@ -10,6 +10,7 @@ import {
   matchSideChoiceLabel,
 } from '@/domain/matchDivision';
 import { genderLabel, type MatchGender } from '@/domain/types';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 type ChipGroupProps<T extends string> = {
   label: string;
@@ -121,13 +122,15 @@ export function MatchDivisionPickers({
         optionLabel={genderLabel}
         onChange={(gender) => patch({ gender })}
       />
-      <ChipGroup
-        label="Tier"
-        value={division.tier}
-        options={tierOptions}
-        disabled={division.eventType !== 'league'}
-        onChange={(tier) => patch({ tier, eventType: 'league' })}
-      />
+      {SHOW_MATCH_TIER && (
+        <ChipGroup
+          label="Tier"
+          value={division.tier}
+          options={tierOptions}
+          disabled={division.eventType !== 'league'}
+          onChange={(tier) => patch({ tier, eventType: 'league' })}
+        />
+      )}
       <ChipGroup<MatchEventType>
         label="Event"
         value={division.eventType}

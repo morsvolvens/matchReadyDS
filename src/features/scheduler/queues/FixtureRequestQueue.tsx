@@ -18,6 +18,7 @@ import {
 } from '@/domain/matchTime';
 import { genderLabel, type FixtureRequest } from '@/domain/types';
 import { MatchActionPrompt } from '@/ui/MatchActionPrompt';
+import { SHOW_MATCH_TIER, SHOW_TRAVEL_SUPPORT } from '@/config/brand';
 
 function dayOrdinal(day: number): string {
   const j = day % 10;
@@ -107,20 +108,22 @@ export function FixtureRequestQueue({
                     <span className="rs-pill rs-pill--ink rs-list-row__chip">
                       {genderLabel(r.gender)}
                     </span>
-                    <span className="rs-pill rs-pill--ink rs-list-row__chip">
-                      {r.level}
-                    </span>
+                    {SHOW_MATCH_TIER ? (
+                      <span className="rs-pill rs-pill--ink rs-list-row__chip">
+                        {r.level}
+                      </span>
+                    ) : null}
                     {r.competition ? (
                       <span className="rs-pill rs-pill--quiet rs-list-row__chip">
                         {displayCompetitionLabel(r.competition)}
                       </span>
                     ) : null}
-                    {r.flightProvided ? (
+                    {SHOW_TRAVEL_SUPPORT && r.flightProvided ? (
                       <span className="rs-pill rs-pill--quiet rs-list-row__chip">
                         Flight
                       </span>
                     ) : null}
-                    {r.housingProvided ? (
+                    {SHOW_TRAVEL_SUPPORT && r.housingProvided ? (
                       <span className="rs-pill rs-pill--quiet rs-list-row__chip">
                         Lodging
                       </span>

@@ -58,6 +58,7 @@ import { FilterDialog } from '@/ui/FilterDialog';
 import { RsFilterSelect } from '@/ui/RsFilterSelect';
 import { MatchFilterSummary } from '@/ui/MatchFilterSummary';
 import '@/features/teamAdmin/team-admin.css';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 const SCHEDULER_SCHEDULE_PATH = '/scheduler/schedule';
 
@@ -405,15 +406,17 @@ export function SchedulerSchedulePage() {
             label: value,
           }))}
         />
-        <RsFilterSelect
-          label="Tier"
-          value={draftFilters.level}
-          onChange={(next) =>
-            setDraftFilters((current) => ({ ...current, level: next }))
-          }
-          placeholder="All tiers"
-          options={draftOptions.levels.map((value) => ({ value, label: value }))}
-        />
+        {SHOW_MATCH_TIER ? (
+          <RsFilterSelect
+            label="Tier"
+            value={draftFilters.level}
+            onChange={(next) =>
+              setDraftFilters((current) => ({ ...current, level: next }))
+            }
+            placeholder="All tiers"
+            options={draftOptions.levels.map((value) => ({ value, label: value }))}
+          />
+        ) : null}
         <RsFilterSelect
           label="Gender"
           value={draftFilters.gender}

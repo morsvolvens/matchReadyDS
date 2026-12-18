@@ -35,6 +35,7 @@ import { genderLabel, type GameRequest, type Match } from '@/domain/types';
 import { backState, type BackNav } from '@/nav/backNav';
 import { assignmentStatusPaletteKey } from '@/theme/m3Theme';
 import type { MatchCardStatusPresentation } from '@/ui/matchCardStatus';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 function dayOrdinal(day: number): string {
   const j = day % 10;
@@ -270,17 +271,19 @@ export function MatchSummaryCard({
               '& .MuiChip-label': { px: 0.75 },
             }}
           />
-          <Chip
-            size="small"
-            label={match.level}
-            sx={{
-              height: 22,
-              bgcolor: 'primary.main',
-              color: 'primary.contrastText',
-              border: (t) => `1px solid ${t.palette.primary.main}`,
-              '& .MuiChip-label': { px: 0.75 },
-            }}
-          />
+          {SHOW_MATCH_TIER ? (
+            <Chip
+              size="small"
+              label={match.level}
+              sx={{
+                height: 22,
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                border: (t) => `1px solid ${t.palette.primary.main}`,
+                '& .MuiChip-label': { px: 0.75 },
+              }}
+            />
+          ) : null}
           {format ? (
             <Chip
               size="small"

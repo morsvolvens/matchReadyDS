@@ -233,10 +233,13 @@ export function AboutPage() {
             </p>
           </article>
           <article className="rs-about-feature">
-            <h3 className="rs-about-feature__title">Match and travel information</h3>
+            <h3 className="rs-about-feature__title">
+              {IS_DSRRS ? 'Match information' : 'Match and travel information'}
+            </h3>
             <p>
-              Schedulers can view match fees and flight/lodging flags when
-              assigning. Referees, team admins, and fans see kickoff, venue, and
+              {IS_DSRRS
+                ? 'Schedulers can view match fees when assigning.'
+                : 'Schedulers can view match fees and flight/lodging flags when assigning.'} Referees, team admins, and fans see kickoff, venue, and
               crew visibility rules only — not pay rates. {APP_NAME} does not
               collect or distribute payments
               {IS_DSRRS ? '; clubs pay referees directly.' : '.'}

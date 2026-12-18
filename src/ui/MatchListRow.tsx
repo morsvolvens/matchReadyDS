@@ -26,6 +26,7 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { backState, type BackNav } from '@/nav/backNav';
 import { useApp } from '@/app/AppContext';
+import { SHOW_MATCH_TIER } from '@/config/brand';
 
 function dayOrdinal(day: number): string {
   const j = day % 10;
@@ -279,9 +280,11 @@ export function MatchListRow({
             <span className="rs-pill rs-pill--ink rs-list-row__chip">
               {genderLabel(match.gender)}
             </span>
-            <span className="rs-pill rs-pill--ink rs-list-row__chip">
-              {match.level}
-            </span>
+            {SHOW_MATCH_TIER ? (
+              <span className="rs-pill rs-pill--ink rs-list-row__chip">
+                {match.level}
+              </span>
+            ) : null}
             {format ? (
               <span className="rs-pill rs-pill--quiet rs-list-row__chip">
                 {format}
