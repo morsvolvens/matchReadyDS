@@ -1,3 +1,4 @@
+import { IS_DSRRS } from '@/config/brand';
 import type { Match, RequestableSlot } from './types';
 import {
   CREW_SLOTS,
@@ -25,6 +26,9 @@ const TOURNAMENT_CREW_ROLES: RequestableSlot[] = [
 ];
 
 export function fallbackCrewDefaultsForLevel(level: string): LevelCrewDefaults {
+  // DSRRS: a level with no crew default set gets a referee (MO) only.
+  // ARs are appointed only for heavyweight / championship games.
+  if (IS_DSRRS) return { roles: ['mo'] };
   const l = level.trim().toLowerCase();
   if (l.includes('tier 3') || l === 'd3' || l.includes('exhibition')) {
     return { roles: ['mo'] };

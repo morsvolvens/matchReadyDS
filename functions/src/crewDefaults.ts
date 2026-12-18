@@ -15,6 +15,9 @@ const REQUESTABLE_SLOTS: RequestableSlot[] = [
 ];
 
 export function fallbackCrewDefaultsForLevel(level: string): LevelCrewDefaults {
+  // DSRRS: a level with no crew default set gets a referee (MO) only.
+  // ARs are appointed only for heavyweight / championship games.
+  if (process.env.DEFAULT_ORG_ID === 'dsrrs') return { roles: ['mo'] };
   const l = level.trim().toLowerCase();
   if (
     l === '7s' ||
