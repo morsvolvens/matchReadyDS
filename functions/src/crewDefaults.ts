@@ -104,11 +104,35 @@ export function crewPayloadFromRoles(roles: RequestableSlot[]): {
   return { crew, rolesNeeded: normalized, ...(cmo ? { cmo } : {}) };
 }
 
+/** Mirrors src/domain/crewDefaults.ts: per-competition keys + `*` for all. */
+export const CREW_DEFAULTS_ALL_KEY = '*';
+
+export function crewDefaultsKeyForCompetition(competition: string): string {
+  return `competition:${competition.trim().toLowerCase()}`;
+}
+
+/** Order: this competition → all competitions → level → built-in fallback. */
+export function resolveCrewDefaults(
+  level: string,
+  competition: string | null | undefined,
+  configured?: DefaultCrewByLevel | null,
+): LevelCrewDefaults {
+  const comp = (competition ?? '').trim();
+  if (comp) {
+    const byComp = configured?.[crewDefaultsKeyForCompetition(comp)];
+    if (byComp?.roles?.length) return byComp;
+  }
+  const all = configured?.[CREW_DEFAULTS_ALL_KEY];
+  if (all?.roles?.length) return all;
+  return resolveCrewDefaultsForLevel(level, configured);
+}
+
 export function buildCrewFieldsForLevel(
   level: string,
   configured?: DefaultCrewByLevel | null,
+  competition?: string | null,
 ): ReturnType<typeof crewPayloadFromRoles> {
-  const defs = resolveCrewDefaultsForLevel(level, configured);
+  const defs = resolveCrewDefaults(level, competition, configured);
   return crewPayloadFromRoles(defs.roles);
 }
 

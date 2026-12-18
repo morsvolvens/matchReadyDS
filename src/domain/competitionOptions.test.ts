@@ -3,6 +3,11 @@ import {
   competitionOptionsFromSchedule,
   levelAndGenderFromCompetition,
 } from '@/domain/competitions';
+import {
+  CREW_DEFAULTS_ALL_KEY,
+  crewDefaultsKeyForCompetition,
+  resolveCrewDefaults,
+} from '@/domain/crewDefaults';
 
 describe('competitionOptionsFromSchedule', () => {
   const base = {
@@ -56,5 +61,22 @@ describe('levelAndGenderFromCompetition', () => {
 
   it('lets the competition name win over the club gender', () => {
     expect(levelAndGenderFromCompetition('True South Mens - D4', 'women').gender).toBe('men');
+  });
+});
+
+describe('resolveCrewDefaults (per competition)', () => {
+  const configured = {
+    [crewDefaultsKeyForCompetition('True South Mens - D3')]: {
+      roles: ['mo', 'ar1', 'ar2'] as ('mo' | 'ar1' | 'ar2')[],
+    },
+    [CREW_DEFAULTS_ALL_KEY]: { roles: ['mo', 'cmo'] as ('mo' | 'cmo')[] },
+  };
+
+  it('uses the competition setting first (case-insensitive)', () => {
+    expect(resolveCrewDefaults('D3', 'true south mens - d3', configured).roles).toEqual(['mo', 'ar1', 'ar2']);
+  });
+
+  it('falls back to the all-competitions setting', () => {
+    expect(resolveCrewDefaults('D4', 'True South Mens - D4', configured).roles).toEqual(['mo', 'cmo']);
   });
 });

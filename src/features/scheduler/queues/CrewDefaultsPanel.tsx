@@ -1,22 +1,17 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@patternfly/react-core';
 import { useApp } from '@/app/AppContext';
+import { divisionFilterOptionsFromMatches } from '@/domain/divisionFilters';
 import {
-  divisionFilterOptionsFromMatches,
-  matchMatchesDivisionFilters,
-} from '@/domain/divisionFilters';
-import {
-  resolveCrewDefaultsForLevel,
+  CREW_DEFAULTS_ALL_KEY,
+  crewDefaultsKeyForCompetition,
+  resolveCrewDefaults,
   matchEligibleForCrewDefaultsReapply,
   type DefaultCrewByLevel,
 } from '@/domain/crewDefaults';
 import { GlobalDivisionFilters } from '@/features/global/GlobalDivisionFilters';
 import { FeeDefaultsPanel } from '@/features/scheduler/queues/FeeDefaultsPanel';
-import {
-  REQUESTABLE_SLOT_SHORT,
-  type MatchGender,
-  type RequestableSlot,
-} from '@/domain/types';
+import { REQUESTABLE_SLOT_SHORT, type RequestableSlot } from '@/domain/types';
 import { isFirebaseConfigured } from '@/services/firebase';
 import {
   applyCrewDefaultsToStockMatchesInFirestore,
@@ -43,8 +38,6 @@ export function CrewDefaultsPanel() {
   const [competitionFilter, setCompetitionFilter] = useState<string | null>(
     null,
   );
-  const [genderFilter, setGenderFilter] = useState<MatchGender | null>(null);
-  const [levelFilter, setLevelFilter] = useState<string | null>(null);
   const [local, setLocal] = useState<DefaultCrewByLevel>(
     () => ({ ...(state.org.defaultCrewByLevel ?? {}) }),
   );
@@ -56,44 +49,22 @@ export function CrewDefaultsPanel() {
     [state.matches],
   );
 
-  const narrowedMatches = useMemo(() => {
-    return state.matches.filter((m) =>
-      matchMatchesDivisionFilters(
-        m,
-        genderFilter,
-        null,
-        competitionFilter,
-      ),
-    );
-  }, [state.matches, genderFilter, competitionFilter]);
-
-  const levelOptions = useMemo(
-    () => divisionFilterOptionsFromMatches(narrowedMatches).levels,
-    [narrowedMatches],
-  );
-
-  /** Derive active level so filter narrowing never needs a syncing useEffect. */
-  const currentLevel =
-    levelFilter && levelOptions.includes(levelFilter)
-      ? levelFilter
-      : (levelOptions[0] ?? '');
-
+  /** Competition only: roles are set per competition (no level or gender chips). */
   const displayOptions = useMemo(
-    () => ({
-      competitions: filterOptions.competitions,
-      genders: filterOptions.genders,
-      levels: levelOptions.length ? levelOptions : filterOptions.levels,
-      formats: filterOptions.formats,
-      eventTypes: filterOptions.eventTypes,
-      sides: filterOptions.sides,
-    }),
-    [filterOptions, levelOptions],
+    () => ({ ...filterOptions, genders: [], levels: [] }),
+    [filterOptions],
   );
 
-  const currentRoles = useMemo(() => {
-    if (!currentLevel) return ['mo'] as RequestableSlot[];
-    return resolveCrewDefaultsForLevel(currentLevel, local).roles;
-  }, [currentLevel, local]);
+  /** "All competitions" edits the default for any competition not set on its own. */
+  const currentKey = competitionFilter
+    ? crewDefaultsKeyForCompetition(competitionFilter)
+    : CREW_DEFAULTS_ALL_KEY;
+  const currentLabel = competitionFilter ?? 'all competitions';
+
+  const currentRoles = useMemo(
+    () => resolveCrewDefaults('', competitionFilter, local).roles,
+    [competitionFilter, local],
+  );
 
   const stockMatchCount = useMemo(
     () => state.matches.filter((m) => matchEligibleForCrewDefaultsReapply(m)).length,
@@ -104,10 +75,10 @@ export function CrewDefaultsPanel() {
     JSON.stringify(local) !==
     JSON.stringify(state.org.defaultCrewByLevel ?? {});
 
-  const setRolesForLevel = (level: string, roles: RequestableSlot[]) => {
+  const setRolesForCurrent = (roles: RequestableSlot[]) => {
     setLocal((prev) => ({
       ...prev,
-      [level]: { roles },
+      [currentKey]: { roles },
     }));
   };
 
@@ -173,17 +144,8 @@ export function CrewDefaultsPanel() {
   if (state.matches.length === 0) {
     return (
       <p className="rs-match-card__meta">
-        Sync your Schedule sheet first — crew defaults are configured per level
+        Sync your Schedule sheet first — crew defaults are set per competition
         found in synced matches.
-      </p>
-    );
-  }
-
-  if (levelOptions.length === 0) {
-    return (
-      <p className="rs-match-card__meta">
-        No levels in the current filter. Clear competition or gender chips, or
-        sync matches with a level / tier column.
       </p>
     );
   }
@@ -191,34 +153,34 @@ export function CrewDefaultsPanel() {
   return (
     <div className="rs-stack">
       <p className="rs-match-card__meta">
-        Set default official roles per level from your sheet. Save stores
-        settings for future syncs and releases. Apply updates matches with no
-        MO or AR assigned yet. Default match fees below apply payout amounts
-        across a date range.
+        Pick a competition, then choose the officials its games need. All
+        competitions sets the default for any competition without its own
+        setting. Save stores settings for future syncs and releases. Apply
+        updates matches with no MO or AR assigned yet. Default match fees below
+        apply payout amounts across a date range.
       </p>
 
       <GlobalDivisionFilters
         options={displayOptions}
-        genderFilter={genderFilter}
-        levelFilter={currentLevel || levelFilter}
+        genderFilter={null}
+        levelFilter={null}
         competitionFilter={competitionFilter}
-        onGenderChange={setGenderFilter}
-        onLevelChange={setLevelFilter}
+        onGenderChange={() => {}}
+        onLevelChange={() => {}}
         onCompetitionChange={setCompetitionFilter}
-        showSingleLevel
         stageSecondary={false}
-        ariaLabel="Pick level and filter from synced schedule"
+        ariaLabel="Pick a competition from synced schedule"
       />
 
-      {currentLevel && (
+      {(
         <section
           className="rs-detail-card"
-          aria-label={`Default roles for ${currentLevel}`}
+          aria-label={`Default roles for ${currentLabel}`}
         >
           <div
             className="rs-filter-chips"
             role="group"
-            aria-label={`Roles for ${currentLevel}`}
+            aria-label={`Roles for ${currentLabel}`}
           >
             {ROLE_OPTIONS.map((slot) => {
               const selected = currentRoles.includes(slot);
@@ -233,10 +195,7 @@ export function CrewDefaultsPanel() {
                   aria-pressed={selected}
                   disabled={disabled}
                   onClick={() =>
-                    setRolesForLevel(
-                      currentLevel,
-                      toggleRole(currentRoles, slot),
-                    )
+                    setRolesForCurrent(toggleRole(currentRoles, slot))
                   }
                 >
                   {REQUESTABLE_SLOT_SHORT[slot]}
@@ -245,8 +204,7 @@ export function CrewDefaultsPanel() {
             })}
           </div>
           <p className="rs-match-card__meta pf-v6-u-mt-sm">
-            MO is always required. Pick a level chip above, then toggle roles
-            for that tier.
+            MO is always required. Roles for {currentLabel}.
           </p>
           <div className="rs-actions rs-actions--inline">
             <Button
@@ -277,7 +235,7 @@ export function CrewDefaultsPanel() {
 
       <FeeDefaultsPanel
         competitionFilter={competitionFilter}
-        genderFilter={genderFilter}
+        genderFilter={null}
       />
     </div>
   );

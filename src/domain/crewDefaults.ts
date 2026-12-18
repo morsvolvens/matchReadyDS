@@ -56,7 +56,33 @@ export function resolveCrewDefaultsForMatch(
   if (match.isTournament) {
     return { roles: [...TOURNAMENT_CREW_ROLES] };
   }
-  return resolveCrewDefaultsForLevel(match.level, configured);
+  return resolveCrewDefaults(match.level, match.competition, configured);
+}
+
+/**
+ * Crew defaults per competition share the `defaultCrewByLevel` map using a
+ * `competition:` key, plus `*` for "all competitions" (no data migration).
+ */
+export const CREW_DEFAULTS_ALL_KEY = '*';
+
+export function crewDefaultsKeyForCompetition(competition: string): string {
+  return `competition:${competition.trim().toLowerCase()}`;
+}
+
+/** Order: this competition → all competitions → level → built-in fallback. */
+export function resolveCrewDefaults(
+  level: string,
+  competition: string | null | undefined,
+  configured?: DefaultCrewByLevel | null,
+): LevelCrewDefaults {
+  const comp = (competition ?? '').trim();
+  if (comp) {
+    const byComp = configured?.[crewDefaultsKeyForCompetition(comp)];
+    if (byComp?.roles?.length) return byComp;
+  }
+  const all = configured?.[CREW_DEFAULTS_ALL_KEY];
+  if (all?.roles?.length) return all;
+  return resolveCrewDefaultsForLevel(level, configured);
 }
 
 /** Union org levels with sheet-derived levels (stable order). */

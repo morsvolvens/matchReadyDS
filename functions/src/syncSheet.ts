@@ -639,7 +639,7 @@ export async function runSheetSync(opts: {
 
     if (!snap.exists) {
       const status = sheetCancelled ? 'cancelled' : 'draft';
-      const crewFields = buildCrewFieldsForLevel(level, defaultCrewByLevel);
+      const crewFields = buildCrewFieldsForLevel(level, defaultCrewByLevel, competition);
       setDoc(
         ref,
         {
@@ -690,9 +690,11 @@ export async function runSheetSync(opts: {
       if (
         existing?.status === 'draft' &&
         !sheetCancelled &&
-        (hasStockCrewInFirestore(existing) || String(existing.level ?? '') !== level)
+        (hasStockCrewInFirestore(existing) ||
+          String(existing.level ?? '') !== level ||
+          String(existing.competition ?? '') !== String(competition ?? ''))
       ) {
-        const crewFields = buildCrewFieldsForLevel(level, defaultCrewByLevel);
+        const crewFields = buildCrewFieldsForLevel(level, defaultCrewByLevel, competition);
         patch.crew = crewFields.crew;
         patch.rolesNeeded = crewFields.rolesNeeded;
         if (crewFields.cmo) patch.cmo = crewFields.cmo;
