@@ -22,6 +22,8 @@ export function OpponentSearchPicker({
   onClear,
   ariaLabel = 'Search opponent',
   placeholder = 'Type the opponent club name',
+  inputId = 'fr-opponent',
+  invalid = false,
 }: {
   options: ConferenceTeamOption[];
   /** Picked club id ('' when none or when an unlisted name is used). */
@@ -33,6 +35,9 @@ export function OpponentSearchPicker({
   onClear: () => void;
   ariaLabel?: string;
   placeholder?: string;
+  inputId?: string;
+  /** Show the search box in its error state. */
+  invalid?: boolean;
 }) {
   const listId = useId();
   const [query, setQuery] = useState('');
@@ -98,7 +103,8 @@ export function OpponentSearchPicker({
   return (
     <div className="rs-club-search">
       <TextInput
-        id="fr-opponent"
+        id={inputId}
+        validated={invalid ? 'error' : 'default'}
         type="search"
         value={query}
         onChange={(_, v) => {

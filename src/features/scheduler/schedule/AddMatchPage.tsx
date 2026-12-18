@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Button,
-  Checkbox,
   FormGroup,
   FormSelect,
   FormSelectOption,
@@ -12,21 +11,21 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useApp, useAppHref } from '@/app/AppContext';
 import { useContextualAppBack } from '@/app/shell/contextualBar';
-import { competitionsEqual } from '@/domain/competitions';
+import { DEPLOY_ORG_ID } from '@/config/brand';
+import {
+  competitionOptionsFromSchedule,
+  competitionsEqual,
+  levelAndGenderFromCompetition,
+  OTHER_COMPETITION_VALUE,
+} from '@/domain/competitions';
 import { OTHER_OPPONENT_TEAM_ID } from '@/domain/fixtureRequests';
 import { teamDisplayAbbreviation } from '@/domain/matchCardFooter';
 import { dedupeTeamsForPicker } from '@/domain/teamList';
-import {
-  conferenceTeamOptionLabel,
-  conferenceTeamOptions,
-} from '@/domain/teams';
-import type { MatchGender } from '@/domain/types';
+import { conferenceTeamOptions } from '@/domain/teams';
 import { isFirebaseConfigured } from '@/services/firebase';
 import { callCreateMatch, defaultOrgId } from '@/services/orgData';
+import { OpponentSearchPicker } from '@/ui/OpponentSearchPicker';
 import '@/features/teamAdmin/team-admin.css';
-
-const REFEREE_TRAVEL_NOTE =
-  '*might be required for matches more than 5 hours outside Dallas, Houston, Austin, San Antonio.';
 
 function toLocalDateValue(d: Date): string {
   const y = d.getFullYear();
@@ -59,9 +58,17 @@ export function AddMatchPage() {
   );
   useContextualAppBack(addMatchBack);
 
-  const levels = state.org.matchLevels;
-  const competitions = state.org.competitions;
   const teams = state.teams;
+  const competitions = useMemo(
+    () =>
+      competitionOptionsFromSchedule({
+        orgCompetitions: state.org.competitions,
+        teamCompetitions: state.teams.map((t) => t.competition),
+        matchCompetitions: state.matches.map((m) => m.competition),
+        deployOrgId: DEPLOY_ORG_ID,
+      }),
+    [state.org.competitions, state.teams, state.matches],
+  );
 
   const defaultKick = useMemo(() => {
     const d = new Date();
@@ -78,12 +85,10 @@ export function AddMatchPage() {
   const [time, setTime] = useState(() => toLocalTimeValue(defaultKick));
   const [venueName, setVenueName] = useState('');
   const [venueAddress, setVenueAddress] = useState('');
-  const [competition, setCompetition] = useState(competitions[0] ?? '');
-  const [level, setLevel] = useState(levels[0] ?? 'D1');
-  const [gender, setGender] = useState<MatchGender>('men');
+  const [competition, setCompetition] = useState('');
+  const [otherCompetition, setOtherCompetition] = useState('');
+  const isOtherCompetition = competition === OTHER_COMPETITION_VALUE;
   const [notes, setNotes] = useState('');
-  const [flightProvided, setFlightProvided] = useState(false);
-  const [housingProvided, setHousingProvided] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
     home?: boolean;
@@ -100,12 +105,13 @@ export function AddMatchPage() {
   );
 
   const filteredRoster = useMemo(() => {
-    const selected = competition.trim();
+    // "Other…" competition: show every club.
+    const selected = isOtherCompetition ? '' : competition.trim();
     if (!selected) return rosterOptions;
     return rosterOptions.filter((option) =>
       competitionsEqual(option.conference, selected),
     );
-  }, [rosterOptions, competition]);
+  }, [rosterOptions, competition, isOtherCompetition]);
 
   const homeOptions = useMemo(
     () =>
@@ -185,14 +191,25 @@ export function AddMatchPage() {
       setFieldErrors({ home: true, away: true });
       return;
     }
-    if (!venueName.trim() || !venueAddress.trim()) {
-      setError('Venue name and address are required.');
+    if (!venueName.trim()) {
+      setError('Venue name is required.');
       return;
     }
-    if (!level.trim()) {
-      setError('Select a level.');
+    if (isOtherCompetition && !otherCompetition.trim()) {
+      setError('Enter the competition name, or pick one from the list.');
       return;
     }
+    // No competition picked: use the home club's competition.
+    const homeTeam = teams.find((t) => t.id === homeTeamId);
+    const chosenCompetition =
+      (isOtherCompetition ? otherCompetition : competition).trim() ||
+      homeTeam?.competition?.trim() ||
+      '';
+    // Level and gender come from the competition (no separate fields).
+    const { level, gender } = levelAndGenderFromCompetition(
+      chosenCompetition,
+      homeTeam?.gender,
+    );
 
     const facts = {
       homeTeamId,
@@ -202,12 +219,12 @@ export function AddMatchPage() {
       kickoffAt,
       venueName: venueName.trim(),
       venueAddress: venueAddress.trim(),
-      competition: competition.trim() || undefined,
-      level: level.trim(),
+      competition: chosenCompetition || undefined,
+      level,
       gender,
       notes: notes.trim() || undefined,
-      flightProvided,
-      housingProvided,
+      flightProvided: false,
+      housingProvided: false,
     };
 
     setBusy(true);
@@ -258,104 +275,58 @@ export function AddMatchPage() {
         confirmation. Neither side is pre-confirmed.
       </p>
 
-      <div
-        className={
-          homeOther ? 'rs-form-row rs-form-row--2' : 'rs-fixture-form__opponent'
-        }
-      >
+      <div className="rs-form-row rs-form-row--2">
         <FormGroup label="Home team" isRequired fieldId="am-home">
-          <FormSelect
-            id="am-home"
-            value={homeTeamId}
-            validated={fieldErrors.home ? 'error' : 'default'}
-            onChange={(_e, v) => {
-              setHomeTeamId(v);
+          <OpponentSearchPicker
+            inputId="am-home"
+            options={homeOptions}
+            selectedId={homeOther ? '' : homeTeamId}
+            selectedOtherName={homeOther ? homeOtherName : ''}
+            invalid={Boolean(fieldErrors.home)}
+            onPickClub={(id) => {
+              setHomeTeamId(id);
+              setHomeOtherName('');
               setFieldErrors((current) => ({ ...current, home: false }));
-              if (v !== OTHER_OPPONENT_TEAM_ID) setHomeOtherName('');
-              if (v && v === awayTeamId && v !== OTHER_OPPONENT_TEAM_ID) {
-                setAwayTeamId('');
-                setAwayOtherName('');
-              }
             }}
-            aria-label="Home team"
-          >
-            <FormSelectOption value="" label="Select home…" />
-            {homeOptions.map((option) => (
-              <FormSelectOption
-                key={option.id}
-                value={option.id}
-                label={conferenceTeamOptionLabel(option)}
-              />
-            ))}
-            <FormSelectOption value={OTHER_OPPONENT_TEAM_ID} label="Other…" />
-          </FormSelect>
+            onPickOther={(name) => {
+              setHomeTeamId(OTHER_OPPONENT_TEAM_ID);
+              setHomeOtherName(name);
+              setFieldErrors((current) => ({ ...current, home: false }));
+            }}
+            onClear={() => {
+              setHomeTeamId('');
+              setHomeOtherName('');
+            }}
+            ariaLabel="Search home club"
+            placeholder="Type the home club name"
+          />
         </FormGroup>
 
-        {homeOther ? (
-          <FormGroup label="Home team name" isRequired fieldId="am-home-name">
-            <TextInput
-              id="am-home-name"
-              value={homeOtherName}
-              validated={fieldErrors.home ? 'error' : 'default'}
-              onChange={(_e, v) => {
-                setHomeOtherName(v);
-                setFieldErrors((current) => ({ ...current, home: false }));
-              }}
-              placeholder="Club or school name"
-              aria-label="Home team name"
-            />
-          </FormGroup>
-        ) : null}
-      </div>
-
-      <div
-        className={
-          awayOther ? 'rs-form-row rs-form-row--2' : 'rs-fixture-form__opponent'
-        }
-      >
         <FormGroup label="Away team" isRequired fieldId="am-away">
-          <FormSelect
-            id="am-away"
-            value={awayTeamId}
-            validated={fieldErrors.away ? 'error' : 'default'}
-            onChange={(_e, v) => {
-              setAwayTeamId(v);
+          <OpponentSearchPicker
+            inputId="am-away"
+            options={awayOptions}
+            selectedId={awayOther ? '' : awayTeamId}
+            selectedOtherName={awayOther ? awayOtherName : ''}
+            invalid={Boolean(fieldErrors.away)}
+            onPickClub={(id) => {
+              setAwayTeamId(id);
+              setAwayOtherName('');
               setFieldErrors((current) => ({ ...current, away: false }));
-              if (v !== OTHER_OPPONENT_TEAM_ID) setAwayOtherName('');
-              if (v && v === homeTeamId && v !== OTHER_OPPONENT_TEAM_ID) {
-                setHomeTeamId('');
-                setHomeOtherName('');
-              }
             }}
-            aria-label="Away team"
-          >
-            <FormSelectOption value="" label="Select away…" />
-            {awayOptions.map((option) => (
-              <FormSelectOption
-                key={option.id}
-                value={option.id}
-                label={conferenceTeamOptionLabel(option)}
-              />
-            ))}
-            <FormSelectOption value={OTHER_OPPONENT_TEAM_ID} label="Other…" />
-          </FormSelect>
+            onPickOther={(name) => {
+              setAwayTeamId(OTHER_OPPONENT_TEAM_ID);
+              setAwayOtherName(name);
+              setFieldErrors((current) => ({ ...current, away: false }));
+            }}
+            onClear={() => {
+              setAwayTeamId('');
+              setAwayOtherName('');
+            }}
+            ariaLabel="Search away club"
+            placeholder="Type the away club name"
+          />
         </FormGroup>
-
-        {awayOther ? (
-          <FormGroup label="Away team name" isRequired fieldId="am-away-name">
-            <TextInput
-              id="am-away-name"
-              value={awayOtherName}
-              validated={fieldErrors.away ? 'error' : 'default'}
-              onChange={(_e, v) => {
-                setAwayOtherName(v);
-                setFieldErrors((current) => ({ ...current, away: false }));
-              }}
-              placeholder="Club or school name"
-              aria-label="Away team name"
-            />
-          </FormGroup>
-        ) : null}
       </div>
 
       <div className="rs-form-row rs-form-row--2">
@@ -388,7 +359,7 @@ export function AddMatchPage() {
           />
         </FormGroup>
 
-        <FormGroup label="Venue address" isRequired fieldId="am-address">
+        <FormGroup label="Venue address" fieldId="am-address">
           <TextInput
             id="am-address"
             value={venueAddress}
@@ -398,15 +369,15 @@ export function AddMatchPage() {
         </FormGroup>
       </div>
 
-      <div className="rs-form-row rs-form-row--3">
+      <div>
         <FormGroup label="Competition" fieldId="am-competition">
           <FormSelect
             id="am-competition"
             value={competition}
             onChange={(_e, v) => {
               setCompetition(v);
-              // Drop club picks that are outside the newly selected conference.
-              if (v.trim()) {
+              // Drop club picks that are outside the newly selected competition.
+              if (v.trim() && v !== OTHER_COMPETITION_VALUE) {
                 const allowed = new Set(
                   rosterOptions
                     .filter((option) =>
@@ -434,36 +405,22 @@ export function AddMatchPage() {
             }}
             aria-label="Competition"
           >
-            <FormSelectOption value="" label="All conferences" />
+            <FormSelectOption value="" label="Home club's competition" />
             {competitions.map((c) => (
               <FormSelectOption key={c} value={c} label={c} />
             ))}
+            <FormSelectOption value={OTHER_COMPETITION_VALUE} label="Other…" />
           </FormSelect>
-        </FormGroup>
-
-        <FormGroup label="Level" isRequired fieldId="am-level">
-          <FormSelect
-            id="am-level"
-            value={level}
-            onChange={(_e, v) => setLevel(v)}
-            aria-label="Level"
-          >
-            {levels.map((l) => (
-              <FormSelectOption key={l} value={l} label={l} />
-            ))}
-          </FormSelect>
-        </FormGroup>
-
-        <FormGroup label="Gender" isRequired fieldId="am-gender">
-          <FormSelect
-            id="am-gender"
-            value={gender}
-            onChange={(_e, v) => setGender(v === 'women' ? 'women' : 'men')}
-            aria-label="Gender"
-          >
-            <FormSelectOption value="men" label="Men" />
-            <FormSelectOption value="women" label="Women" />
-          </FormSelect>
+          {isOtherCompetition && (
+            <TextInput
+              id="am-competition-other"
+              className="pf-v6-u-mt-sm"
+              value={otherCompetition}
+              onChange={(_e, v) => setOtherCompetition(v)}
+              aria-label="Competition name"
+              placeholder="Competition name (e.g. a tournament or friendly)"
+            />
+          )}
         </FormGroup>
       </div>
 
@@ -476,21 +433,6 @@ export function AddMatchPage() {
           aria-label="Notes"
         />
       </FormGroup>
-
-      <div className="rs-fixture-form__travel">
-        <Checkbox
-          id="am-flight"
-          label={`Flight provided for referee (${REFEREE_TRAVEL_NOTE})`}
-          isChecked={flightProvided}
-          onChange={(_e, checked) => setFlightProvided(checked)}
-        />
-        <Checkbox
-          id="am-housing"
-          label={`Lodging provided for referee (${REFEREE_TRAVEL_NOTE})`}
-          isChecked={housingProvided}
-          onChange={(_e, checked) => setHousingProvided(checked)}
-        />
-      </div>
 
       {error && (
         <p className="rs-fixture-form__error" role="alert">
