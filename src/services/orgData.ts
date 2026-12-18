@@ -35,6 +35,7 @@ import {
   matchesForFeeApply,
 } from '@/domain/feeDefaults';
 import { normalizeRequestableSlots } from '@/domain/requests';
+import { isKickoffInDateRange } from '@/domain/matchTime';
 import { inferWorkflowStatus, releaseMatch } from '@/domain/matchTransitions';
 import {
   type CardReport,
@@ -1476,17 +1477,14 @@ export async function saveOrgCrewSettings(
 export async function releaseDraftMatchesInFirestore(
   orgId: string,
   matches: Match[],
-  opts: { all?: boolean; from?: string; to?: string },
+  opts: { all?: boolean; from?: string; to?: string; timeZone?: string },
 ): Promise<number> {
   const database = requireDb();
   const toRelease = matches.filter((m) => {
     if (m.status !== 'draft') return false;
     if (opts.all) return true;
     if (opts.from && opts.to) {
-      const t = new Date(m.kickoffAt).getTime();
-      return (
-        t >= new Date(opts.from).getTime() && t <= new Date(opts.to).getTime()
-      );
+      return isKickoffInDateRange(m.kickoffAt, opts.from, opts.to, opts.timeZone);
     }
     return false;
   });

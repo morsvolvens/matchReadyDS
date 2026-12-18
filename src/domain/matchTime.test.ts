@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { zonedLocalToUtcIso } from '@/domain/availability';
-import { splitMatchesByToday } from '@/domain/matchTime';
+import { isKickoffInDateRange, splitMatchesByToday } from '@/domain/matchTime';
 
 const tz = 'America/Chicago';
 
@@ -51,5 +51,24 @@ describe('splitMatchesByToday', () => {
     const { upcoming, past } = splitMatchesByToday(matches, tz, now);
     expect(upcoming).toEqual([]);
     expect(past.map((m) => m.id)).toEqual(['old']);
+  });
+});
+
+describe('isKickoffInDateRange', () => {
+  const at = (day: string, time: string) => zonedLocalToUtcIso(day, time, tz);
+
+  it('includes games on the "to" day (single-day range)', () => {
+    expect(isKickoffInDateRange(at('2026-12-19', '11:00'), '2026-12-19', '2026-12-19', tz)).toBe(true);
+    expect(isKickoffInDateRange(at('2026-12-19', '23:30'), '2026-12-19', '2026-12-19', tz)).toBe(true);
+  });
+
+  it('excludes the evening before "from" and the day after "to"', () => {
+    expect(isKickoffInDateRange(at('2026-12-18', '19:00'), '2026-12-19', '2026-12-20', tz)).toBe(false);
+    expect(isKickoffInDateRange(at('2026-12-21', '00:30'), '2026-12-19', '2026-12-20', tz)).toBe(false);
+  });
+
+  it('rejects blank or malformed dates', () => {
+    expect(isKickoffInDateRange(at('2026-12-19', '11:00'), '', '2026-12-19', tz)).toBe(false);
+    expect(isKickoffInDateRange('not a date', '2026-12-19', '2026-12-19', tz)).toBe(false);
   });
 });

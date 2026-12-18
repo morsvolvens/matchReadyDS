@@ -92,6 +92,25 @@ export function matchMonthKey(iso: string, timeZone?: string | null): string {
   return dayKeyInZone(iso, orgTimeZone(timeZone)).slice(0, 7);
 }
 
+/**
+ * True when the kickoff falls on a calendar day from `from` to `to`
+ * (YYYY-MM-DD, as given by <input type="date">), both days included,
+ * counted in the org timezone.
+ */
+export function isKickoffInDateRange(
+  kickoffIso: string,
+  from: string,
+  to: string,
+  timeZone?: string | null,
+): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) {
+    return false;
+  }
+  if (Number.isNaN(new Date(kickoffIso).getTime())) return false;
+  const day = dayKeyInZone(kickoffIso, orgTimeZone(timeZone));
+  return day >= from && day <= to;
+}
+
 type KickoffMatchRef = { id: string; kickoffAt: string };
 
 export type MatchMonthGroup<T extends KickoffMatchRef = KickoffMatchRef> = {

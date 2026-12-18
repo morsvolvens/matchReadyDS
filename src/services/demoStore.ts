@@ -35,7 +35,11 @@ import { feeOverrideForMatch, matchesForFeeApply } from '@/domain/feeDefaults';
 import { defaultFees, demoGeocode } from '@/domain/economics';
 import { DEMO_TERRITORY_CITIES } from '@/domain/territory';
 import { teamDisplayAbbreviation } from '@/domain/matchCardFooter';
-import { formatMatchKickoff, orgTimeZone } from '@/domain/matchTime';
+import {
+  formatMatchKickoff,
+  isKickoffInDateRange,
+  orgTimeZone,
+} from '@/domain/matchTime';
 import {
   applyMatchForfeitOutcome,
   applySheetFacts,
@@ -4430,11 +4434,13 @@ class DemoStore {
       ...s,
       matches: s.matches.map((m) => {
         if (m.status !== 'draft') return m;
-        if (!opts.all && opts.from && opts.to) {
-          const t = new Date(m.kickoffAt).getTime();
-          if (t < new Date(opts.from).getTime() || t > new Date(opts.to).getTime()) {
-            return m;
-          }
+        if (
+          !opts.all &&
+          opts.from &&
+          opts.to &&
+          !isKickoffInDateRange(m.kickoffAt, opts.from, opts.to, s.org.timezone)
+        ) {
+          return m;
         }
         let released = applyLevelCrewDefaultsIfStock(
           m,

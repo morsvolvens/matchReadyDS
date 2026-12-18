@@ -7,6 +7,7 @@ import {
 } from '@patternfly/react-core';
 import { useApp } from '@/app/AppContext';
 import { compareKickoffAsc } from '@/domain/divisionFilters';
+import { isKickoffInDateRange } from '@/domain/matchTime';
 import { parseGoogleSheetId } from '@/domain/sheetLink';
 import { formatDueBadge } from '@/features/referee/reports/dueCounts';
 import { ReleaseDraftPreviewModal } from '@/features/scheduler/upload/ReleaseDraftPreviewModal';
@@ -21,19 +22,18 @@ import type { Match } from '@/domain/types';
 
 type DraftPreviewMode = 'all' | 'range';
 
+/** Drafts kicking off from `from` to `to` (inclusive calendar days, org timezone). */
 function draftMatchesInRange(
   matches: Match[],
   from: string,
   to: string,
+  timeZone?: string,
 ): Match[] {
-  const start = new Date(from).getTime();
-  const end = new Date(to).getTime();
-  if (Number.isNaN(start) || Number.isNaN(end)) return [];
-  return matches.filter((m) => {
-    if (m.status !== 'draft') return false;
-    const t = new Date(m.kickoffAt).getTime();
-    return t >= start && t <= end;
-  });
+  return matches.filter(
+    (m) =>
+      m.status === 'draft' &&
+      isKickoffInDateRange(m.kickoffAt, from, to, timeZone),
+  );
 }
 
 function callableErrorMessage(err: unknown): string {
@@ -101,17 +101,21 @@ export function SchedulerUploadPage() {
 
   const draftCount = draftMatches.length;
 
+  const timeZone = state.org.timezone;
+
   const draftInRange = useMemo(() => {
     if (!from || !to) return 0;
-    return draftMatchesInRange(draftMatches, from, to).length;
-  }, [draftMatches, from, to]);
+    return draftMatchesInRange(draftMatches, from, to, timeZone).length;
+  }, [draftMatches, from, to, timeZone]);
 
   const previewDrafts = useMemo(() => {
     if (!draftPreview) return [];
     if (draftPreview === 'all') return draftMatches;
     if (!from || !to) return [];
-    return draftMatchesInRange(draftMatches, from, to).sort(compareKickoffAsc);
-  }, [draftPreview, draftMatches, from, to]);
+    return draftMatchesInRange(draftMatches, from, to, timeZone).sort(
+      compareKickoffAsc,
+    );
+  }, [draftPreview, draftMatches, from, to, timeZone]);
 
   const syncSchedule = async () => {
     const id = parsedId ?? linkedId ?? null;
@@ -175,7 +179,7 @@ export function SchedulerUploadPage() {
       const n = await releaseDraftMatchesInFirestore(
         defaultOrgId(),
         state.matches,
-        opts,
+        { ...opts, timeZone },
       );
       setSyncNote(
         n > 0
