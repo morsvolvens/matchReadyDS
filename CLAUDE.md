@@ -57,7 +57,7 @@ The maintainer is the DSRRS Secretary, acting as volunteer technical admin. He i
 - `docs/EMAIL.md`: Resend email setup
 - `docs/PRD.md`, `docs/IMPLEMENTATION_SPEC.md`: product and technical spec
 
-## Current status (Dec 17, 2026)
+## Current status (Dec 18, 2026)
 
 Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/matchReadyDS (the Secretary's own fork). Not merged into `main`. First live testing with two testers: Saturday Dec 19, 2026.
 
@@ -68,14 +68,18 @@ Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/m
 - **Test Firebase project `dsrrs-matchready-test`:** `.firebaserc` points only here. Firestore (us-central1) + rules/indexes deployed, Google sign-in on, Blaze plan. The Secretary's account has `official`, `teamAdmin`, `cmo` and `assigner` roles in `orgs/dsrrs/members`.
 - **Hosting:** live at https://dsrrs-matchready-test.web.app (deployed Dec 17). `.env.production.local` (gitignored, used only by `npm run build`) sets `VITE_DEMO_MODE=false` and `VITE_APP_ORIGIN` to that URL. Redeploy with `npm run build` then `npx firebase deploy --only hosting`.
 - **Sheet sync works:** test sheet "DSRRS matchReadyDS Schedule (test)" (tabs Schedule, Contacts, Locations, How to use; warn-only data validation). Service account `sheet-sync@dsrrs-matchready-test.iam.gserviceaccount.com` has Editor access; its key is the `GOOGLE_SERVICE_ACCOUNT_JSON` secret.
-- **Deployed functions (14):** approveFixtureRequest, confirmMatchChange, createMatch, matchSelfService, notifyMatchChangeCallable, notifyUser, processOutboundMail, proposalWriteback, reviewTeamLinkRequest, sendTestEmail, sheetPoll, submitTeamLinkRequests, syncSheet, updateMatchSchedule. Not deployed: sheetWebhook, card-report reopen/unlock, deleteOrgMemberAccount, matchCalendar functions and others.
+- **Deployed functions (15):** approveFixtureRequest, confirmMatchChange, createMatch, matchSelfService, notifyMatchChangeCallable, notifyUser, processOutboundMail, proposalWriteback, reviewTeamLinkRequest, sendTestEmail, sheetPoll, submitTeamLinkRequests, syncSheet, updateMatchSchedule, weeklyAssignmentsReport. Not deployed: sheetWebhook, card-report reopen/unlock, deleteOrgMemberAccount, matchCalendar functions and others.
 - **Email works end to end:** Resend, sending from `matchReadyDS <matchready@mail.dsrrs.org>`. `RESEND_API_KEY` is a real secret in Secret Manager.
 - **Domain dsrrs.org** (bought Nov 2026, DNS at Cloudflare). `mail.dsrrs.org` is verified in Resend (DKIM/SPF records grey-cloud; leave them alone). `dsrrs.org` redirects (301) to `www.dsrrs.org` via a Cloudflare redirect rule plus a proxied placeholder `A @ 192.0.2.1`; keep that record.
 - **Functions params:** `functions/.env.dsrrs-matchready-test` (gitignored, local only) sets `DEFAULT_ORG_ID=dsrrs`, `APP_ORIGIN=https://dsrrs-matchready-test.web.app`, `RESEND_FROM_EMAIL`, and empty `MATCH_CALENDAR_*`. Changing a param means redeploying the functions that read it.
 - **Website docs (Claude Docs):** testing plan, Team Admin guide, Referee guide, and "About matchReadyDS" (copy of the in-app Info → Overview). The guides still contain a "[matchReadyDS link]" placeholder.
 
+- **Google sign-in on the hosted site works** (confirmed Dec 18). The OAuth web client ("Web client (auto created by Google Service)" in Google Cloud → APIs & Services → Credentials) has origin `https://dsrrs-matchready-test.web.app` and redirect URI `https://dsrrs-matchready-test.web.app/__/auth/handler`.
+- **Weekly assignments email** (`functions/src/weeklyAssignments.ts`, deployed as `weeklyAssignmentsReport`): Mondays 8 AM Central, emails the upcoming weekend's games and referees plus the next 6 weeks. Recipients and wording live in the sheet's **Weekly email** tab (`enabled`, `to`, `bcc`, `reply_to`, `intro`, reminders, fees, sign-off). `to` is currently the Secretary's address for testing; switch to the society inbox and add Bcc rows before the pilot. Test with Cloud Scheduler → `firebase-schedule-weeklyAssignmentsReport-us-central1` → Force run.
+- **Upstream sync:** remote `upstream` = github.com/JustinXHale/matchReadyTX. Check with `git fetch upstream`. Merged through 527f4f7 (Nov 15, coaching-report 1–5 scale fix) on Dec 18.
+
 ### Not done yet
-- **Google sign-in on the hosted site:** the OAuth web client ("Web client (auto created by Google Service)" in Google Cloud → APIs & Services → Credentials) needs origin `https://dsrrs-matchready-test.web.app` and redirect URI `https://dsrrs-matchready-test.web.app/__/auth/handler`, otherwise `redirect_uri_mismatch`. Confirm sign-in works before testers arrive.
+- **Leftover "MatchReadyTX" text:** assignment emails (`src/domain/emailTemplates/assignment.ts`), calendar files (`matchIcs.ts`), onboarding/profile labels, member delete dialog and a few match-page messages still say MatchReadyTX. Could switch to `APP_NAME` from `src/config/brand.ts`.
 - **Sign in with Apple** button shows but Apple sign-in is not set up; tapping it errors. Testers should use Google.
 - **Custom domain** (e.g. `app.dsrrs.org`) not set up. If added: Firebase Hosting custom domain, Cloudflare DNS (grey cloud), OAuth origin + redirect URI, and update `APP_ORIGIN` / `VITE_APP_ORIGIN`.
 - **Competitions:** need the exact True South names. There is no in-app editor; set `competitions` on `orgs/dsrrs` in Firestore, and add a matching dropdown to the sheet's `competition` column. A blank competition still falls back to the Lonestar default.

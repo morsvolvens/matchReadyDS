@@ -9,6 +9,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { auth, isFirebaseConfigured } from '@/services/firebase';
+import { APP_NAME } from '@/config/brand';
 
 const googleProvider = new GoogleAuthProvider();
 const appleProvider = new OAuthProvider('apple.com');
@@ -43,8 +44,7 @@ export function isMissingRedirectStateError(err: unknown): boolean {
   return message.includes('missing initial state');
 }
 
-const POPUP_BLOCKED_HELP =
-  'Sign-in pop-up was blocked. Allow pop-ups for MatchReadyTX, or open this site in Safari or Chrome (not an in-app or private browser), then try again.';
+const POPUP_BLOCKED_HELP = `Sign-in pop-up was blocked. Allow pop-ups for ${APP_NAME}, or open this site in Safari or Chrome (not an in-app or private browser), then try again.`;
 
 /**
  * Popup-only sign-in. Redirect auth loses sessionStorage on many mobile and
