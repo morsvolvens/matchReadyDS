@@ -63,6 +63,9 @@ export type RoleView =
 /** Seed showcase vs Firebase + Firestore. Independent of Auth when on `/demo`. */
 export type DataMode = 'demo' | 'live';
 
+/** Finance lens (payouts/invoices). Off when VITE_FINANCE_ENABLED=false (DSRRS). */
+export const FINANCE_ENABLED = import.meta.env.VITE_FINANCE_ENABLED !== 'false';
+
 const ROLE_VIEW_KEY = 'rs-role-view';
 const DATA_MODE_KEY = 'rs-data-mode';
 const ROLE_VIEWS: RoleView[] = [
@@ -93,7 +96,7 @@ export function lensesForUser(user: UserProfile | null): RoleView[] {
   if (user.roles.includes('cmo')) out.push('cmo');
   if (shouldShowTeamAdminLens(user)) out.push('teamAdmin');
   if (user.roles.includes('assigner')) out.push('scheduler');
-  if (hasFinanceAccessRole(user.roles)) out.push('finance');
+  if (FINANCE_ENABLED && hasFinanceAccessRole(user.roles)) out.push('finance');
   if (user.roles.includes('judicial')) out.push('judicial');
   if (user.roles.includes('fan') || shouldShowPendingFanBrowse(user)) {
     out.push('fan');
@@ -234,7 +237,7 @@ export function defaultRoleView(user: UserProfile | null): RoleView {
   if (user.roles.includes('cmo')) return 'cmo';
   if (shouldShowTeamAdminLens(user)) return 'teamAdmin';
   if (user.roles.includes('assigner')) return 'scheduler';
-  if (hasFinanceAccessRole(user.roles)) return 'finance';
+  if (FINANCE_ENABLED && hasFinanceAccessRole(user.roles)) return 'finance';
   if (user.roles.includes('judicial')) return 'judicial';
   if (user.roles.includes('fan') || shouldShowPendingFanBrowse(user)) {
     return 'fan';
@@ -741,7 +744,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
   const hasJudicialRole = Boolean(currentUser?.roles.includes('judicial'));
   const hasTreasurerRole = Boolean(currentUser?.roles.includes('treasurer'));
-  const hasFinanceAccess = hasFinanceAccessRole(currentUser?.roles ?? []);
+  const hasFinanceAccess =
+    FINANCE_ENABLED && hasFinanceAccessRole(currentUser?.roles ?? []);
   const hasInsightsAccess = hasInsightsAccessRole(currentUser?.roles ?? []);
   const hasOfficialRole = Boolean(
     currentUser && hasRefereeLensRole(currentUser.roles),
