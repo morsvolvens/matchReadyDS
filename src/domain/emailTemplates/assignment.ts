@@ -2,6 +2,7 @@
  * Crew assignment / resend — client compose → notifyUser.
  * Keep in sync with functions/src/emailTemplates/assignment.ts
  */
+import { APP_NAME } from '@/config/brand';
 import { mapsDirectionsUrl } from '@/services/maps';
 import { matchAppUrl } from '@/services/appLinks';
 import {
@@ -93,9 +94,9 @@ export function assignmentEmailBody(opts: {
     othersText ? '' : null,
     othersText || null,
     '',
-    `Open in MatchReadyTX: ${matchUrl}`,
+    `Open in ${APP_NAME}: ${matchUrl}`,
     '',
-    'Open MatchReadyTX to review and confirm your assignment.',
+    `Open ${APP_NAME} to review and confirm your assignment.`,
   ]
     .filter((line) => line != null)
     .join('\n');
@@ -103,9 +104,9 @@ export function assignmentEmailBody(opts: {
   const html = `<p>You've been assigned as <strong>${roleLabel}</strong> for <strong>${fixture}</strong>.</p>
 ${matchFactsHtml(match)}
 ${crewOthersHtml(otherCrew)}
-<p><a href="${matchUrl}">Open this match in MatchReadyTX</a></p>
+<p><a href="${matchUrl}">Open this match in ${APP_NAME}</a></p>
 <p style="color:#757575;font-size:13px;">If you are not signed in, you will be asked to log in first, then taken to the match.</p>
-<p>Open MatchReadyTX to review and confirm your assignment.</p>`;
+<p>Open ${APP_NAME} to review and confirm your assignment.</p>`;
 
   return {
     subject: when
@@ -130,16 +131,16 @@ export function unassignmentEmailBody(opts: {
     '',
     matchFactsText(match),
     '',
-    `Open in MatchReadyTX: ${matchUrl}`,
+    `Open in ${APP_NAME}: ${matchUrl}`,
     '',
-    'You no longer need to work this match. Open MatchReadyTX if you have questions.',
+    `You no longer need to work this match. Open ${APP_NAME} if you have questions.`,
   ].join('\n');
 
   const html = `<p>You've been removed as <strong>${roleLabel}</strong> for <strong>${fixture}</strong>.</p>
 ${matchFactsHtml(match)}
-<p><a href="${matchUrl}">Open this match in MatchReadyTX</a></p>
+<p><a href="${matchUrl}">Open this match in ${APP_NAME}</a></p>
 <p style="color:#757575;font-size:13px;">If you are not signed in, you will be asked to log in first, then taken to the match.</p>
-<p>You no longer need to work this match. Open MatchReadyTX if you have questions.</p>`;
+<p>You no longer need to work this match. Open ${APP_NAME} if you have questions.</p>`;
 
   return {
     subject: when

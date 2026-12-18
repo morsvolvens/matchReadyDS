@@ -59,6 +59,7 @@ import {
 } from './sendMail';
 import { runWeeklyAssignmentsReport } from './weeklyAssignments';
 import { appOrigin } from './appLinks';
+import { appName } from './emailTemplates/shared';
 import {
   changesFromProposal,
   changesFromScheduleUpdate,
@@ -1537,7 +1538,7 @@ export const sendTestEmail = onCall(async (request) => {
 
   const subject =
     String(request.data?.subject ?? '').trim() ||
-    'MatchReadyTX test email';
+    `${appName()} test email`;
   const body =
     String(request.data?.body ?? '').trim() ||
     'If you received this, outbound email from Cloud Functions is working.';

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 import { useMemo, useRef, useState } from 'react';
 import {
   Button,
@@ -589,7 +590,7 @@ export function ProfilePage() {
           </HelperText>
         </FormHelperText>
 
-        <FormGroup label="How you use MatchReadyTX" isRequired>
+        <FormGroup label={`How you use ${APP_NAME}`} isRequired>
           <div className="rs-onboarding__roles">
             <Checkbox
               id="pf-role-official"

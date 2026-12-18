@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './match-detail.css';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -1216,7 +1217,7 @@ export function MatchDetailPage() {
     const emails = recipientsForScope(scope);
     if (emails.length === 0) {
       setEmailError(
-        'No profile emails found for that selection. Officials must have an email on their MatchReadyTX profile (Google/Apple sign-in).',
+        `No profile emails found for that selection. Officials must have an email on their ${APP_NAME} profile (Google/Apple sign-in).`,
       );
       return;
     }
@@ -1235,7 +1236,7 @@ export function MatchDetailPage() {
     const emails = recipientsForScope(emailScope);
     if (emails.length === 0) {
       setEmailError(
-        'No profile emails found for that selection. Officials must have an email on their MatchReadyTX profile (Google/Apple sign-in).',
+        `No profile emails found for that selection. Officials must have an email on their ${APP_NAME} profile (Google/Apple sign-in).`,
       );
       return;
     }
@@ -3196,7 +3197,7 @@ export function MatchDetailPage() {
                           type="button"
                           className="rs-detail-people__resend"
                           aria-label={`Resend assignment email to ${b.userName ?? 'official'}`}
-                          title="Resend MatchReadyTX assignment email"
+                          title={`Resend ${APP_NAME} assignment email`}
                           disabled={
                             resendEmailByKey[
                               resendEmailKey(slot, b.userId, b.blockId)
@@ -4088,7 +4089,7 @@ export function MatchDetailPage() {
           <p id="email-match-desc" className="rs-modal-lede">
             Opens Gmail in a new tab with recipients filled in (To). Choose who
             to include. Or use <strong>Copy addresses</strong> and paste into
-            your own mail app. This is not the MatchReadyTX assignment email —
+            your own mail app. This is not the {APP_NAME} assignment email —
             use <strong>Resend</strong> next to a crew name for that.
           </p>
           <div

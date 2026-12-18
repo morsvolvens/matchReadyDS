@@ -7,6 +7,7 @@ import {
   matchFactsHtml,
   matchFactsText,
   matchLinkHtml,
+  appName,
   type EmailBody,
   type MatchEmailFacts,
 } from './shared';
@@ -56,9 +57,9 @@ export function assignmentEmailBody(opts: {
     othersText ? '' : null,
     othersText || null,
     '',
-    `Open in MatchReadyTX: ${matchUrl}`,
+    `Open in ${appName()}: ${matchUrl}`,
     '',
-    'Open MatchReadyTX to review and confirm your assignment.',
+    `Open ${appName()} to review and confirm your assignment.`,
   ]
     .filter((line) => line != null)
     .join('\n');
@@ -67,7 +68,7 @@ export function assignmentEmailBody(opts: {
 ${matchFactsHtml(match)}
 ${crewOthersHtml(otherCrew)}
 ${matchLinkHtml(matchUrl)}
-<p>Open MatchReadyTX to review and confirm your assignment.</p>`;
+<p>Open ${appName()} to review and confirm your assignment.</p>`;
 
   return {
     subject: subjectWithWhen('Assigned', match),

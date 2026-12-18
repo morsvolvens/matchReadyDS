@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 import type { Match } from '@/domain/types';
 
 /** Default event length — matches do not store duration. */
@@ -70,7 +71,7 @@ export function generateMatchIcs(
   const loc = locationLine(match);
   const url = opts.url?.trim() ?? '';
   const descParts = [`${match.homeTeamName} vs ${match.awayTeamName}`];
-  if (url) descParts.push(`Open in MatchReadyTX: ${url}`);
+  if (url) descParts.push(`Open in ${APP_NAME}: ${url}`);
 
   const lines = [
     'BEGIN:VCALENDAR',

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 import {
   useEffect,
   useMemo,
@@ -949,7 +950,7 @@ function stepCopy(
   switch (step) {
     case 'roles':
       return {
-        title: 'How will you use MatchReadyTX?',
+        title: `How will you use ${APP_NAME}?`,
         hint: 'Select all that apply. Scheduler access is granted by your society.',
       };
     case 'teams':

@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -1558,7 +1559,7 @@ export function MemberDetailPage() {
         aria-describedby="remove-member-desc"
       >
         <ModalHeader
-          title="Delete from MatchReadyTX?"
+          title={`Delete from ${APP_NAME}?`}
           labelId="remove-member-title"
         />
         <ModalBody className="rs-form-stack">
@@ -1620,7 +1621,7 @@ export function MemberDetailPage() {
                 setRemoveOpen(true);
               }}
             >
-              Delete from MatchReadyTX
+              Delete from {APP_NAME}
             </button>
           ) : (
             <p className="rs-match-card__meta">You can’t delete yourself.</p>

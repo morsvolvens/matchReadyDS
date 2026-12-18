@@ -7,6 +7,7 @@ import {
   matchFactsHtml,
   matchFactsText,
   matchLinkHtml,
+  appName,
   type EmailBody,
   type MatchEmailFacts,
 } from './shared';
@@ -101,15 +102,15 @@ export function matchChangeEmailBody(opts: {
   const isPostponed = changes.newStatus === 'postponed';
   const ctaText = isCancelled
     ? recipientType === 'crew'
-      ? 'This appointment is cancelled. You are no longer required for this match. Open MatchReadyTX if you need details.'
-      : 'This match has been cancelled. Open MatchReadyTX if you need details or have questions for the scheduler.'
+      ? `This appointment is cancelled. You are no longer required for this match. Open ${appName()} if you need details.`
+      : `This match has been cancelled. Open ${appName()} if you need details or have questions for the scheduler.`
     : isPostponed
       ? recipientType === 'crew'
-        ? 'This match is postponed. Please open MatchReadyTX to review details and reconfirm when a new time is set.'
-        : 'This match has been postponed. Please open MatchReadyTX to review details and reconfirm when updated.'
+        ? `This match is postponed. Please open ${appName()} to review details and reconfirm when a new time is set.`
+        : `This match has been postponed. Please open ${appName()} to review details and reconfirm when updated.`
       : recipientType === 'crew'
-        ? 'Please confirm you can still work this match by opening MatchReadyTX and reviewing the updated details.'
-        : 'Please confirm your team received this change by opening MatchReadyTX and reviewing the updated details.';
+        ? `Please confirm you can still work this match by opening ${appName()} and reviewing the updated details.`
+        : `Please confirm your team received this change by opening ${appName()} and reviewing the updated details.`;
 
   const heading = isCancelled
     ? 'Match Cancelled'

@@ -95,10 +95,18 @@ export function matchFactsHtml(match: MatchEmailFacts): string {
   </p>`;
 }
 
+/**
+ * App name shown in email copy. Set APP_NAME in functions/.env.<project>
+ * (e.g. matchReadyDS); defaults to the upstream name.
+ */
+export function appName(): string {
+  return process.env.APP_NAME?.trim() || 'MatchReadyTX';
+}
+
 export function matchLinkHtml(matchUrl: string): string {
   return `<p>
   <a href="${matchUrl}" style="display:inline-block;background-color:#000;color:#fff;padding:12px 24px;text-decoration:none;border-radius:4px;margin:16px 0;">
-    Open Match in MatchReadyTX
+    Open Match in ${appName()}
   </a>
 </p>
 <p style="color:#757575;font-size:13px;">

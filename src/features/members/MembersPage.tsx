@@ -1,3 +1,4 @@
+import { APP_NAME } from '@/config/brand';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -269,7 +270,7 @@ export function MembersPage() {
             onClick={() =>
               openGroupBccMailto(
                 refereeEmails,
-                'MatchReadyTX referee announcement',
+                `${APP_NAME} referee announcement`,
               )
             }
           >
