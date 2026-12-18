@@ -5855,7 +5855,7 @@ class DemoStore {
       : this.state.teams.find((t) => t.id === input.opponentTeamId);
     if (!otherOpponent && !opp) return null;
     if (otherOpponent && !input.opponentTeamName?.trim()) return null;
-    if (!input.venueName.trim() || !input.venueAddress.trim()) return null;
+    if (!input.venueName.trim()) return null;
     if (!input.kickoffAt || Number.isNaN(new Date(input.kickoffAt).getTime())) {
       return null;
     }
@@ -6065,7 +6065,7 @@ class DemoStore {
     if (!awayOther && !this.state.teams.some((t) => t.id === facts.awayTeamId)) {
       return null;
     }
-    if (!facts.venueName.trim() || !facts.venueAddress.trim()) return null;
+    if (!facts.venueName.trim()) return null;
     if (!facts.kickoffAt || Number.isNaN(new Date(facts.kickoffAt).getTime())) {
       return null;
     }

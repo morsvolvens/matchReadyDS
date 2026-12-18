@@ -449,11 +449,8 @@ export async function runCreateMatchFromFacts(opts: {
   if (!kickoffAt || Number.isNaN(new Date(kickoffAt).getTime())) {
     throw new HttpsError('invalid-argument', 'Valid kickoffAt is required.');
   }
-  if (!venueName || !venueAddress) {
-    throw new HttpsError(
-      'invalid-argument',
-      'venueName and venueAddress are required.',
-    );
+  if (!venueName) {
+    throw new HttpsError('invalid-argument', 'venueName is required.');
   }
   if (!level) {
     throw new HttpsError('invalid-argument', 'level is required.');

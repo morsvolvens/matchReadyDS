@@ -151,8 +151,8 @@ export function RequestFixturePage() {
       setError('Enter the opponent name.');
       return;
     }
-    if (!venueName.trim() || !venueAddress.trim()) {
-      setError('Venue name and address are required.');
+    if (!venueName.trim()) {
+      setError('Venue name is required.');
       return;
     }
     if (!level.trim()) {
@@ -331,7 +331,7 @@ export function RequestFixturePage() {
           />
         </FormGroup>
 
-        <FormGroup label="Venue address" isRequired fieldId="fr-address">
+        <FormGroup label="Venue address" fieldId="fr-address">
           <TextInput
             id="fr-address"
             value={venueAddress}
