@@ -99,3 +99,58 @@ export function isVenueOnlyCompetition(competition?: string): boolean {
   const c = (competition ?? '').trim().toLowerCase();
   return c === 'venue' || c === 'venues';
 }
+
+/** Picker value meaning "type a competition that isn't listed". */
+export const OTHER_COMPETITION_VALUE = '__other_competition__';
+
+/**
+ * Competition choices for forms: the competitions actually used by synced
+ * teams and matches (so the list follows the Sheet). Upstream's Lonestar
+ * defaults are left out unless the deployment org is `lonestar`. Falls back
+ * to the org list when nothing is synced yet.
+ */
+export function competitionOptionsFromSchedule(opts: {
+  orgCompetitions?: readonly string[];
+  teamCompetitions: Iterable<string | undefined>;
+  matchCompetitions: Iterable<string | undefined>;
+  deployOrgId: string;
+}): string[] {
+  const keepLonestar = opts.deployOrgId === 'lonestar';
+  const usable = (c: string | undefined): c is string => {
+    const name = (c ?? '').trim();
+    if (!name || isVenueOnlyCompetition(name)) return false;
+    if (
+      !keepLonestar &&
+      (isLoneStarMenCompetition(name) || isLoneStarWomenCompetition(name))
+    ) {
+      return false;
+    }
+    return true;
+  };
+  const fromSchedule = uniqueDisplayedCompetitions(
+    [...opts.teamCompetitions, ...opts.matchCompetitions].filter(usable),
+  );
+  if (fromSchedule.length > 0) return fromSchedule;
+  return uniqueDisplayedCompetitions((opts.orgCompetitions ?? []).filter(usable));
+}
+
+/**
+ * Level + gender for a fixture request, read from the competition name
+ * ("True South Womens - D2" → women, D2). Level falls back to 'Tier 1'
+ * (the Sheet sync default for a blank level); gender falls back to the
+ * club's gender, then men.
+ */
+export function levelAndGenderFromCompetition(
+  competition: string,
+  clubGender?: 'men' | 'women',
+): { level: string; gender: 'men' | 'women' } {
+  const name = competition.trim();
+  const div = /\bD(\d+)\b/i.exec(name);
+  const level = div ? `D${div[1]}` : 'Tier 1';
+  const gender: 'men' | 'women' = /\bwom[ae]n'?s?\b|\bwomens\b|\bgirls?\b/i.test(name)
+    ? 'women'
+    : /\bmen'?s?\b|\bmens\b|\bboys?\b/i.test(name)
+      ? 'men'
+      : clubGender ?? 'men';
+  return { level, gender };
+}

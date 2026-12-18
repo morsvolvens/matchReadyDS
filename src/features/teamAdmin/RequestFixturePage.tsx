@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
   Button,
-  Checkbox,
   FormGroup,
   FormSelect,
   FormSelectOption,
@@ -12,22 +11,24 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { useApp, useAppHref } from '@/app/AppContext';
 import { useContextualAppBack } from '@/app/shell/contextualBar';
-import { competitionsEqual } from '@/domain/competitions';
+import { DEPLOY_ORG_ID } from '@/config/brand';
+import {
+  competitionOptionsFromSchedule,
+  levelAndGenderFromCompetition,
+  competitionsEqual,
+  OTHER_COMPETITION_VALUE,
+} from '@/domain/competitions';
 import { OTHER_OPPONENT_TEAM_ID } from '@/domain/fixtureRequests';
+import { OpponentSearchPicker } from '@/ui/OpponentSearchPicker';
 import { dedupeTeamsForPicker } from '@/domain/teamList';
 import {
-  conferenceTeamOptionLabel,
   conferenceTeamOptions,
 } from '@/domain/teams';
-import type { MatchGender } from '@/domain/types';
 import { isFirebaseConfigured } from '@/services/firebase';
 import {
   createFixtureRequestInFirestore,
   defaultOrgId,
 } from '@/services/orgData';
-
-const REFEREE_TRAVEL_NOTE =
-  '*might be required for matches more than 5 hours outside Dallas, Houston, Austin, San Antonio.';
 
 function toLocalDateValue(d: Date): string {
   const y = d.getFullYear();
@@ -56,8 +57,16 @@ export function RequestFixturePage() {
     [teamAdminHref],
   );
   useContextualAppBack(fixtureBack);
-  const levels = state.org.matchLevels;
-  const competitions = state.org.competitions;
+  const competitions = useMemo(
+    () =>
+      competitionOptionsFromSchedule({
+        orgCompetitions: state.org.competitions,
+        teamCompetitions: state.teams.map((t) => t.competition),
+        matchCompetitions: state.matches.map((m) => m.competition),
+        deployOrgId: DEPLOY_ORG_ID,
+      }),
+    [state.org.competitions, state.teams, state.matches],
+  );
 
   const myTeams = useMemo(() => {
     if (!currentUser) return [];
@@ -88,12 +97,14 @@ export function RequestFixturePage() {
   const [time, setTime] = useState(() => toLocalTimeValue(defaultKick));
   const [venueName, setVenueName] = useState('');
   const [venueAddress, setVenueAddress] = useState('');
-  const [competition, setCompetition] = useState(competitions[0] ?? '');
-  const [level, setLevel] = useState(levels[0] ?? 'D1');
-  const [gender, setGender] = useState<MatchGender>('men');
+  // Default to the Team Admin's own club competition when it's listed.
+  const [competition, setCompetition] = useState(() => {
+    const own = myTeams[0]?.competition?.trim() ?? '';
+    return competitions.find((c) => competitionsEqual(c, own)) ?? '';
+  });
+  const [otherCompetition, setOtherCompetition] = useState('');
+  const isOtherCompetition = competition === OTHER_COMPETITION_VALUE;
   const [notes, setNotes] = useState('');
-  const [flightProvided, setFlightProvided] = useState(false);
-  const [housingProvided, setHousingProvided] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -105,7 +116,9 @@ export function RequestFixturePage() {
   );
 
   const opponents = useMemo(() => {
-    const selected = competition.trim();
+    // "Other…" competition: show every club as a possible opponent.
+    const selected =
+      competition === OTHER_COMPETITION_VALUE ? '' : competition.trim();
     const base = selected
       ? rosterOptions.filter((option) =>
           competitionsEqual(option.conference, selected),
@@ -155,10 +168,18 @@ export function RequestFixturePage() {
       setError('Venue name is required.');
       return;
     }
-    if (!level.trim()) {
-      setError('Select a level.');
+    if (isOtherCompetition && !otherCompetition.trim()) {
+      setError('Enter the competition name, or pick one from the list.');
       return;
     }
+    const chosenCompetition = (
+      isOtherCompetition ? otherCompetition : competition
+    ).trim();
+    // Level and gender come from the competition (no separate fields).
+    const { level, gender } = levelAndGenderFromCompetition(
+      chosenCompetition,
+      state.teams.find((t) => t.id === requesterTeamId)?.gender,
+    );
 
     setBusy(true);
     try {
@@ -171,12 +192,12 @@ export function RequestFixturePage() {
         kickoffAt,
         venueName: venueName.trim(),
         venueAddress: venueAddress.trim(),
-        competition: competition.trim() || undefined,
-        level: level.trim(),
+        competition: chosenCompetition || undefined,
+        level,
         gender,
         notes: notes.trim() || undefined,
-        flightProvided,
-        housingProvided,
+        flightProvided: false,
+        housingProvided: false,
       });
       if (!reqId) {
         setError('Could not submit — check teams and required fields.');
@@ -230,21 +251,33 @@ export function RequestFixturePage() {
             }}
             aria-label="Your team"
           >
-            {(myTeamOptions.length > 0 ? myTeamOptions : myTeams.map((t) => ({
-              id: t.id,
-              name: t.name,
-              conference: t.competition?.trim() || 'Conference unknown',
-            }))).map((option) => (
-              <FormSelectOption
-                key={option.id}
-                value={option.id}
-                label={
-                  option.conference && option.conference !== 'Conference unknown'
-                    ? conferenceTeamOptionLabel(option)
-                    : option.name
-                }
-              />
-            ))}
+            {(() => {
+              const list =
+                myTeamOptions.length > 0
+                  ? myTeamOptions
+                  : myTeams.map((t) => ({
+                      id: t.id,
+                      name: t.name,
+                      conference: t.competition?.trim() || '',
+                    }));
+              // Club name only; add the competition just when two of your
+              // clubs share a name (e.g. Baton Rouge D3 and D4).
+              return list.map((option) => {
+                const clash =
+                  list.filter((o) => o.name === option.name).length > 1;
+                return (
+                  <FormSelectOption
+                    key={option.id}
+                    value={option.id}
+                    label={
+                      clash && option.conference
+                        ? `${option.name} (${option.conference})`
+                        : option.name
+                    }
+                  />
+                );
+              });
+            })()}
           </FormSelect>
         </FormGroup>
 
@@ -261,44 +294,27 @@ export function RequestFixturePage() {
         </FormGroup>
       </div>
 
-      <div
-        className={
-          otherOpponent ? 'rs-form-row rs-form-row--2' : 'rs-fixture-form__opponent'
-        }
-      >
+      <div className="rs-fixture-form__opponent">
         <FormGroup label="Opponent" isRequired fieldId="fr-opponent">
-          <FormSelect
-            id="fr-opponent"
-            value={opponentTeamId}
-            onChange={(_e, v) => {
-              setOpponentTeamId(v);
-              if (v !== OTHER_OPPONENT_TEAM_ID) setOpponentTeamName('');
+          <OpponentSearchPicker
+            options={opponents}
+            selectedId={otherOpponent ? '' : opponentTeamId}
+            selectedOtherName={otherOpponent ? opponentTeamName : ''}
+            onPickClub={(id) => {
+              setOpponentTeamId(id);
+              setOpponentTeamName('');
             }}
-            aria-label="Opponent team"
-          >
-            <FormSelectOption value="" label="Select opponent…" />
-            {opponents.map((option) => (
-              <FormSelectOption
-                key={option.id}
-                value={option.id}
-                label={conferenceTeamOptionLabel(option)}
-              />
-            ))}
-            <FormSelectOption value={OTHER_OPPONENT_TEAM_ID} label="Other…" />
-          </FormSelect>
+            onPickOther={(name) => {
+              setOpponentTeamId(OTHER_OPPONENT_TEAM_ID);
+              setOpponentTeamName(name);
+            }}
+            onClear={() => {
+              setOpponentTeamId('');
+              setOpponentTeamName('');
+            }}
+            ariaLabel="Search opponent club"
+          />
         </FormGroup>
-
-        {otherOpponent ? (
-          <FormGroup label="Opponent name" isRequired fieldId="fr-opponent-name">
-            <TextInput
-              id="fr-opponent-name"
-              value={opponentTeamName}
-              onChange={(_e, v) => setOpponentTeamName(v)}
-              placeholder="Club or school name"
-              aria-label="Opponent name"
-            />
-          </FormGroup>
-        ) : null}
       </div>
 
       <div className="rs-form-row rs-form-row--2">
@@ -341,7 +357,7 @@ export function RequestFixturePage() {
         </FormGroup>
       </div>
 
-      <div className="rs-form-row rs-form-row--3">
+      <div>
         <FormGroup label="Competition" fieldId="fr-competition">
           <FormSelect
             id="fr-competition"
@@ -350,6 +366,7 @@ export function RequestFixturePage() {
               setCompetition(v);
               if (
                 v.trim() &&
+                v !== OTHER_COMPETITION_VALUE &&
                 opponentTeamId &&
                 opponentTeamId !== OTHER_OPPONENT_TEAM_ID
               ) {
@@ -370,32 +387,18 @@ export function RequestFixturePage() {
             {competitions.map((c) => (
               <FormSelectOption key={c} value={c} label={c} />
             ))}
+            <FormSelectOption value={OTHER_COMPETITION_VALUE} label="Other…" />
           </FormSelect>
-        </FormGroup>
-
-        <FormGroup label="Level" isRequired fieldId="fr-level">
-          <FormSelect
-            id="fr-level"
-            value={level}
-            onChange={(_e, v) => setLevel(v)}
-            aria-label="Level"
-          >
-            {levels.map((l) => (
-              <FormSelectOption key={l} value={l} label={l} />
-            ))}
-          </FormSelect>
-        </FormGroup>
-
-        <FormGroup label="Gender" isRequired fieldId="fr-gender">
-          <FormSelect
-            id="fr-gender"
-            value={gender}
-            onChange={(_e, v) => setGender(v === 'women' ? 'women' : 'men')}
-            aria-label="Gender"
-          >
-            <FormSelectOption value="men" label="Men" />
-            <FormSelectOption value="women" label="Women" />
-          </FormSelect>
+          {isOtherCompetition && (
+            <TextInput
+              id="fr-competition-other"
+              className="pf-v6-u-mt-sm"
+              value={otherCompetition}
+              onChange={(_e, v) => setOtherCompetition(v)}
+              aria-label="Competition name"
+              placeholder="Competition name (e.g. a tournament or friendly)"
+            />
+          )}
         </FormGroup>
       </div>
 
@@ -408,21 +411,6 @@ export function RequestFixturePage() {
           aria-label="Notes"
         />
       </FormGroup>
-
-      <div className="rs-fixture-form__travel">
-        <Checkbox
-          id="fr-flight"
-          label={`Flight provided for referee (${REFEREE_TRAVEL_NOTE})`}
-          isChecked={flightProvided}
-          onChange={(_e, checked) => setFlightProvided(checked)}
-        />
-        <Checkbox
-          id="fr-housing"
-          label={`Lodging provided for referee (${REFEREE_TRAVEL_NOTE})`}
-          isChecked={housingProvided}
-          onChange={(_e, checked) => setHousingProvided(checked)}
-        />
-      </div>
 
       {error && (
         <p className="rs-match-card__meta" role="alert">
