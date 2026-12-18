@@ -57,6 +57,8 @@ import {
   processMailDocument,
   type MailDoc,
 } from './sendMail';
+import { runWeeklyAssignmentsReport } from './weeklyAssignments';
+import { appOrigin } from './appLinks';
 import {
   changesFromProposal,
   changesFromScheduleUpdate,
@@ -293,6 +295,43 @@ export const sheetPoll = onSchedule(
         { merge: true },
       );
     }
+  },
+);
+
+/**
+ * DSRRS weekly assignments email: Mondays 8:00 AM Central. Wording, on/off
+ * switch and recipients come from the Sheet's "Weekly email" tab.
+ */
+export const weeklyAssignmentsReport = onSchedule(
+  {
+    schedule: '0 8 * * 1',
+    timeZone: 'America/Chicago',
+    secrets: [googleServiceAccountJson],
+    timeoutSeconds: 120,
+    memory: '512MiB',
+  },
+  async () => {
+    const orgId = process.env.DEFAULT_ORG_ID || 'lonestar';
+    const orgSnap = await db.doc(`orgs/${orgId}`).get();
+    const sheetId =
+      String(orgSnap.data()?.sheetId ?? '').trim() ||
+      process.env.SHEET_ID ||
+      '';
+    const sa = googleServiceAccountJson.value();
+    if (!sheetId || !sa) {
+      logger.info('weeklyAssignmentsReport skipped — missing sheetId or service account');
+      return;
+    }
+    const result = await runWeeklyAssignmentsReport({
+      db,
+      orgId,
+      sheetId,
+      serviceAccountJson: sa,
+      appUrl: appOrigin(),
+      enqueue: (mail) =>
+        enqueueMail(db, { ...mail, event: 'weekly_assignments' }),
+    });
+    logger.info('weeklyAssignmentsReport', result);
   },
 );
 

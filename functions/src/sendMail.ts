@@ -14,6 +14,9 @@ export type MailMessage = {
 
 export type MailDoc = {
   to: string | string[];
+  /** Hidden recipients (e.g. a mailing list), so addresses aren't shared. */
+  bcc?: string[];
+  replyTo?: string;
   message: MailMessage;
   /** Optional audit / dedupe fields */
   uid?: string;
@@ -39,6 +42,8 @@ export async function sendViaResend(opts: {
   apiKey: string;
   from: string;
   to: string[];
+  bcc?: string[];
+  replyTo?: string;
   subject: string;
   html?: string;
   text?: string;
@@ -46,6 +51,10 @@ export async function sendViaResend(opts: {
   const resend = new Resend(opts.apiKey);
   const text = opts.text?.trim() || undefined;
   const html = opts.html?.trim() || undefined;
+  const extras = {
+    ...(opts.bcc && opts.bcc.length > 0 ? { bcc: opts.bcc } : {}),
+    ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+  };
   const payload =
     html != null
       ? {
@@ -54,12 +63,14 @@ export async function sendViaResend(opts: {
           subject: opts.subject,
           html,
           ...(text ? { text } : {}),
+          ...extras,
         }
       : {
           from: opts.from,
           to: opts.to,
           subject: opts.subject,
           text: text || opts.subject,
+          ...extras,
         };
   const { data, error } = await resend.emails.send(payload);
   if (error) {
@@ -76,6 +87,8 @@ export async function enqueueMail(
   db: Firestore,
   payload: {
     to: string | string[];
+    bcc?: string[];
+    replyTo?: string;
     subject: string;
     html?: string;
     text?: string;
@@ -84,6 +97,8 @@ export async function enqueueMail(
   },
 ): Promise<string> {
   const recipients = normalizeRecipients(payload.to);
+  const bcc = normalizeRecipients(payload.bcc ?? []);
+  const replyTo = String(payload.replyTo ?? '').trim();
   if (recipients.length === 0) {
     throw new Error('No valid recipient email');
   }
@@ -92,6 +107,8 @@ export async function enqueueMail(
   }
   const ref = await db.collection('mail').add({
     to: recipients.length === 1 ? recipients[0] : recipients,
+    ...(bcc.length > 0 ? { bcc } : {}),
+    ...(replyTo.includes('@') ? { replyTo } : {}),
     message: {
       subject: payload.subject.trim(),
       ...(payload.html ? { html: payload.html } : {}),
@@ -163,6 +180,8 @@ export async function processMailDocument(opts: {
       apiKey,
       from,
       to: recipients,
+      bcc: normalizeRecipients(data.bcc ?? []),
+      replyTo: data.replyTo,
       subject,
       html,
       text: text ?? (html ? undefined : subject),
