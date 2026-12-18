@@ -48,8 +48,8 @@ export const COMPETITION_UNION_LABELS: Record<CompetitionUnion, string> = {
   ncr_lonestar_college: 'Lone Star College Rugby (Men’s/Women’s)',
   texas_rugby_union_club:
     'Texas Rugby Union Club Rugby (Men’s/Women’s D1–D4, Senior)',
-  true_south_club: 'True South Rugby Union club rugby (Men’s/Women’s)',
-  dsrrs_youth: 'Youth / high school rugby',
+  true_south_club: 'True South Rugby Union (Men’s/Women’s club)',
+  dsrrs_youth: 'Louisiana Rugby (High School Varsity/JV)',
   dsrrs_other: 'Other (friendly, tournament, invitational)',
 };
 
@@ -1300,7 +1300,7 @@ export function defaultCompetitionUnion(
 ): CompetitionUnion | '' {
   const c = (match.competition ?? '').toLowerCase();
   if (IS_DSRRS) {
-    if (/\b(youth|hs|high school|u1\d|u\d)\b|boys|girls/.test(c)) {
+    if (/\b(youth|hs|high school|u1\d|u\d)\b|boys|girls|louisiana rugby/.test(c)) {
       return 'dsrrs_youth';
     }
     if (c.includes('true south') || /\bd\d\b/.test(c)) return 'true_south_club';

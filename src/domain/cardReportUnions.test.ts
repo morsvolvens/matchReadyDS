@@ -12,6 +12,8 @@ const m = (competition: string) => ({ competition }) as Match;
 
 describe.runIf(IS_DSRRS)('DSRRS card report unions', () => {
   it('offers only DSRRS unions, with no Texas labels', () => {
+    expect(COMPETITION_UNION_LABELS.true_south_club).toMatch(/True South Rugby Union/);
+    expect(COMPETITION_UNION_LABELS.dsrrs_youth).toMatch(/Louisiana Rugby/);
     expect(CARD_REPORT_UNIONS).toEqual([
       'true_south_club',
       'dsrrs_youth',
@@ -27,6 +29,8 @@ describe.runIf(IS_DSRRS)('DSRRS card report unions', () => {
     expect(defaultCompetitionUnion(m('Louisiana Rugby - High School Varsity'))).toBe(
       'dsrrs_youth',
     );
+    expect(defaultCompetitionUnion(m('Louisiana Rugby - High School JV'))).toBe('dsrrs_youth');
+    expect(defaultCompetitionUnion(m('True South Womens - D2'))).toBe('true_south_club');
     expect(defaultCompetitionUnion(m('Mardi Gras Sevens'))).toBe('dsrrs_other');
     expect(defaultCompetitionUnion(m(''))).toBe('true_south_club');
   });

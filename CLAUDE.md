@@ -28,8 +28,8 @@ The maintainer is the DSRRS Secretary, acting as volunteer technical admin. He i
 - **Travel rule:** Gulf South cities (New Orleans, Baton Rouge, Mobile, Pensacola, etc.) replace the Dallas/Houston/Austin/San Antonio rule
 - **Timezone:** America/Chicago (same as upstream)
 - **Fees (effective Jan 1, 2026):** Center $130, AR $35, **$200 maximum per team**, plus mileage reimbursement for long trips
-- **Payment model (pilot):** clubs pay referees directly. The Finance module is ledger-only or off. The app never moves money.
-- **Judicial module:** off for the pilot. Discipline belongs to True South.
+- **Payment model (pilot):** clubs pay referees directly. The Finance role is hidden (`VITE_FINANCE_ENABLED=false`). The app never moves money.
+- **Judicial module:** off for the pilot (`VITE_JUDICIAL_ENABLED=false` hides the role). Discipline belongs to True South.
 - **Assistant referees:** appointed only for heavyweight games, championship games, or recreational courses
 - **Report retention:** match and card reports are kept 3 seasons, then deleted (promised in the DSRRS privacy policy). The app has **no automatic purge** for reports, so this is a manual off-season task unless one is built.
 - **Card reports** go to the commissioner of the league the match was in. No data is shared with True South or USA Rugby.
@@ -68,26 +68,40 @@ Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/m
 - **Test Firebase project `dsrrs-matchready-test`:** `.firebaserc` points only here. Firestore (us-central1) + rules/indexes deployed, Google sign-in on, Blaze plan. The Secretary's account has `official`, `teamAdmin`, `cmo` and `assigner` roles in `orgs/dsrrs/members`.
 - **Hosting:** live at https://dsrrs-matchready-test.web.app (deployed Dec 17). `.env.production.local` (gitignored, used only by `npm run build`) sets `VITE_DEMO_MODE=false` and `VITE_APP_ORIGIN` to that URL. Redeploy with `npm run build` then `npx firebase deploy --only hosting`.
 - **Sheet sync works:** test sheet "DSRRS matchReadyDS Schedule (test)" (tabs Schedule, Contacts, Locations, How to use; warn-only data validation). Service account `sheet-sync@dsrrs-matchready-test.iam.gserviceaccount.com` has Editor access; its key is the `GOOGLE_SERVICE_ACCOUNT_JSON` secret.
-- **Deployed functions (15):** approveFixtureRequest, confirmMatchChange, createMatch, matchSelfService, notifyMatchChangeCallable, notifyUser, processOutboundMail, proposalWriteback, reviewTeamLinkRequest, sendTestEmail, sheetPoll, submitTeamLinkRequests, syncSheet, updateMatchSchedule, weeklyAssignmentsReport. Not deployed: sheetWebhook, card-report reopen/unlock, deleteOrgMemberAccount, matchCalendar functions and others.
+- **Deployed functions (16):** approveFixtureRequest, confirmMatchChange, createMatch, matchSelfService, notifyMatchChangeCallable, notifyMatchesReleasedCallable, notifyUser, processOutboundMail, proposalWriteback, reviewTeamLinkRequest, sendTestEmail, sheetPoll, submitTeamLinkRequests, syncSheet, updateMatchSchedule, weeklyAssignmentsReport. Not deployed: sheetWebhook, card-report reopen/unlock, deleteOrgMemberAccount, matchCalendar functions and others.
 - **Email works end to end:** Resend, sending from `matchReadyDS <matchready@mail.dsrrs.org>`. `RESEND_API_KEY` is a real secret in Secret Manager.
 - **Domain dsrrs.org** (bought Nov 2026, DNS at Cloudflare). `mail.dsrrs.org` is verified in Resend (DKIM/SPF records grey-cloud; leave them alone). `dsrrs.org` redirects (301) to `www.dsrrs.org` via a Cloudflare redirect rule plus a proxied placeholder `A @ 192.0.2.1`; keep that record.
-- **Functions params:** `functions/.env.dsrrs-matchready-test` (gitignored, local only) sets `DEFAULT_ORG_ID=dsrrs`, `APP_ORIGIN=https://dsrrs-matchready-test.web.app`, `RESEND_FROM_EMAIL`, and empty `MATCH_CALENDAR_*`. Changing a param means redeploying the functions that read it.
+- **Functions params:** `functions/.env.dsrrs-matchready-test` (gitignored, local only) sets `DEFAULT_ORG_ID=dsrrs`, `APP_ORIGIN=https://dsrrs-matchready-test.web.app`, `RESEND_FROM_EMAIL`, `APP_NAME` (used in function emails), and empty `MATCH_CALENDAR_*`. Changing a param means redeploying the functions that read it.
 - **Website docs (Claude Docs):** testing plan, Team Admin guide, Referee guide, and "About matchReadyDS" (copy of the in-app Info → Overview). The guides still contain a "[matchReadyDS link]" placeholder.
 
 - **Google sign-in on the hosted site works** (confirmed Dec 18). The OAuth web client ("Web client (auto created by Google Service)" in Google Cloud → APIs & Services → Credentials) has origin `https://dsrrs-matchready-test.web.app` and redirect URI `https://dsrrs-matchready-test.web.app/__/auth/handler`.
 - **Weekly assignments email** (`functions/src/weeklyAssignments.ts`, deployed as `weeklyAssignmentsReport`): Mondays 8 AM Central, emails the upcoming weekend's games and referees plus the next 6 weeks. Recipients and wording live in the sheet's **Weekly email** tab (`enabled`, `to`, `bcc`, `reply_to`, `intro`, reminders, fees, sign-off). `to` is currently the Secretary's address for testing; switch to the society inbox and add Bcc rows before the pilot. Test with Cloud Scheduler → `firebase-schedule-weeklyAssignmentsReport-us-central1` → Force run.
 - **Upstream sync:** remote `upstream` = github.com/JustinXHale/matchReadyTX. Check with `git fetch upstream`. Merged through 527f4f7 (Nov 15, coaching-report 1–5 scale fix) on Dec 18.
+- **App name everywhere:** app screens, calendar files and emails use `APP_NAME` (MatchReadyTX remains only in the intentional credits on About and the privacy policy).
+- **Release workflow:** release drafts by date range (whole days, org timezone) or from a draft game's page; released games email the clubs' Team Admins (`notifyMatchesReleasedCallable`).
+- **Team Admins:** set from the team page (search a user, assign/remove) or the member page (club search box, no club limit).
+- **DSRRS feature switches** (all default on for upstream):
+  - `VITE_FINANCE_ENABLED=false` and `VITE_JUDICIAL_ENABLED=false` (in `.env.local` and `.env.production.local`) hide the Finance and Judicial roles; their pages redirect to About.
+  - `SHOW_MATCH_TIER` and `SHOW_TRAVEL_SUPPORT` in `src/config/brand.ts` are off when `IS_DSRRS`: no Tier chips, labels or filters, and no flight/lodging boxes, Travel line or tags. Saved `level`, `flightProvided` and `housingProvided` values are untouched.
+- **Simplified forms (Dec 18):** Request a fixture (Team Admin) and Add a match (Scheduler) pick a competition from the synced schedule plus "Other…", use search chips for clubs, and drop Level, Gender and travel boxes (level and gender come from the competition name, e.g. "True South Womens - D2").
+- **Crew defaults per competition:** Schedule → Crew defaults sets roles per competition (key `competition:<name>` in `orgs/dsrrs.defaultCrewByLevel`) or "All competitions" (`*`). Anything unset falls back to MO only for DSRRS.
+- **Texas leftovers fixed (Dec 18):**
+  - Card reports offer True South Rugby Union / Louisiana Rugby (High School) / Other (pre-filled from the competition) instead of Texas unions.
+  - The old "Lonestar Men" competitions on saved games were replaced by the Dec 18 club-code sync; none remain.
+  - Compliance-hold messages name DSRRS and the assigner, with the society inbox as contact.
+  - A blank competition now becomes "Men (no competition)" / "Women (no competition)" instead of "Lonestar Men/Women".
+- **Club codes in the sheet (Dec 18):** Locations has one row per club per competition (rows 15+) with a 2–3 letter code (BR, NOL, JES, …); Schedule `home_team` / `away_team` hold the codes and their dropdown lists Locations `A15:A`. Teams show as "(BR) Baton Rouge". The "How to use" tab explains this.
 
 ### Not done yet
-- **Leftover "MatchReadyTX" text:** assignment emails (`src/domain/emailTemplates/assignment.ts`), calendar files (`matchIcs.ts`), onboarding/profile labels, member delete dialog and a few match-page messages still say MatchReadyTX. Could switch to `APP_NAME` from `src/config/brand.ts`.
+- **Card report form not seen live:** it only opens after kickoff. Its league choices (`CARD_REPORT_UNIONS` in `src/domain/reports.ts`) are True South Rugby Union (club), Louisiana Rugby (High School Varsity/JV) and Other; add a league there if clubs from another one join.
 - **Sign in with Apple** button shows but Apple sign-in is not set up; tapping it errors. Testers should use Google.
 - **Custom domain** (e.g. `app.dsrrs.org`) not set up. If added: Firebase Hosting custom domain, Cloudflare DNS (grey cloud), OAuth origin + redirect URI, and update `APP_ORIGIN` / `VITE_APP_ORIGIN`.
-- **Competitions:** need the exact True South names. There is no in-app editor; set `competitions` on `orgs/dsrrs` in Firestore, and add a matching dropdown to the sheet's `competition` column. A blank competition still falls back to the Lonestar default.
+- **Competitions:** forms now take their list from the synced schedule. The org list (`competitions` on `orgs/dsrrs`, no in-app editor) still falls back to the Lonestar defaults, but no screen shows it today (`competitionsForUser` is unused). Set it in Firestore once the True South names are final.
 - **Fees:** enter in Scheduler → Schedule → Crew defaults. Check whether the app supports the $200-per-team maximum.
-- **Fill Locations and Contacts** in the sheet for the 3–5 pilot clubs.
+- **Contacts** in the sheet have club names but no emails yet; add them for the 3–5 pilot clubs. Club Locations rows have no home-field addresses yet.
 - **`AERODATABOX_API_KEY`** is still a placeholder secret.
 - **Sheet webhook** (auto-sync on edit) not set up; `SHEET_WEBHOOK_SECRET` exists but the Apps Script and `sheetWebhook` function are not deployed. Sync with the Upload button or the daily `sheetPoll`.
-- **Texas travel text** (Dallas/Houston/etc.) still needs replacing with the Gulf South rule.
+- **Texas travel rule:** the Dallas/Houston city list in `territory.ts` is only used in demo mode; the live app reads cities from the sheet. A Gulf South travel rule is still to be decided.
 - **Ownership:** Firebase project, test sheet, GitHub repo, domain and Resend are under personal accounts. Add deepsouthrugbyreferees@gmail.com as owner before the pilot.
 
 ### Gotchas found
@@ -101,3 +115,6 @@ Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/m
 - In PowerShell, `git push` output shows in red as an "error" even when it succeeds; check the last line.
 - `firestore.rules` hard-codes the org in `defaultOrgId()` (rules can't read env vars). DSRRS changed it from `'lonestar'` to `'dsrrs'` on Dec 18; with the wrong value, schedulers get "Missing or insufficient permissions" saving members and members can't see each other's profiles. Re-check this line after every upstream merge; deploy rules with `npx firebase deploy --only firestore:rules`.
 - Old upstream team IDs (`t_…_lonestar_…`, `t_krewe_mo`) can linger on accounts and show as raw-ID chips on the member page; remove them with ×.
+- A team's ID is its **club code + competition**. Changing a code or a competition makes a new team; the next sync moves games and Team Admin links to it (by code, or by name + competition). Add the Locations row before using a new code in the Schedule.
+- A club code must not match a venue code in Locations (that's why PCB the club is `PC`; `PCB` is its venue).
+- The installed app (PWA) keeps a cached copy: after a deploy, users may see the old version until they reload once or twice (or close and reopen the app).
