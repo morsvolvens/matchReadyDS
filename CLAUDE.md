@@ -99,3 +99,5 @@ Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/m
 - On `*.web.app` the app uses that host as the Firebase auth domain (`resolveAuthDomain` in `src/services/firebase.ts`), so every new hosted address needs its own OAuth origin + redirect URI.
 - `VITE_DEMO_MODE` defaults to **on** when unset; production builds must set it to `false`.
 - In PowerShell, `git push` output shows in red as an "error" even when it succeeds; check the last line.
+- `firestore.rules` hard-codes the org in `defaultOrgId()` (rules can't read env vars). DSRRS changed it from `'lonestar'` to `'dsrrs'` on Dec 18; with the wrong value, schedulers get "Missing or insufficient permissions" saving members and members can't see each other's profiles. Re-check this line after every upstream merge; deploy rules with `npx firebase deploy --only firestore:rules`.
+- Old upstream team IDs (`t_…_lonestar_…`, `t_krewe_mo`) can linger on accounts and show as raw-ID chips on the member page; remove them with ×.

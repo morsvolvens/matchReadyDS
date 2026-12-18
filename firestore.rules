@@ -47,8 +47,10 @@ service cloud.firestore {
     function isOrgMember(orgId, uid) {
       return exists(/databases/$(database)/documents/orgs/$(orgId)/members/$(uid));
     }
+    // DSRRS: must match VITE_DEFAULT_ORG_ID / DEFAULT_ORG_ID (rules can't read env).
+    // Upstream uses 'lonestar'. Used for users/{uid} read/update and mail reads.
     function defaultOrgId() {
-      return 'lonestar';
+      return 'dsrrs';
     }
     function crewVisible(matchData) {
       return matchData.get('status', '') in ['mo_confirmed', 'crew_confirmed', 't72_team_pending', 't72_officials_pending', 'locked_confirmed'];
