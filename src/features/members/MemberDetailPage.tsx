@@ -72,9 +72,7 @@ import {
 import { type BackNav } from '@/nav/backNav';
 import { useContextualAppBack } from '@/app/shell/contextualBar';
 import { MatchListRow } from '@/ui/MatchListRow';
-import {
-  ConferenceTeamPicker,
-} from '@/ui/ConferenceTeamPicker';
+import { ClubSearchPicker } from '@/ui/ClubSearchPicker';
 import { RefereeLevelChart } from '@/ui/RefereeLevelChart';
 import { UserAvatar } from '@/ui/UserAvatar';
 import { AvailabilityMonthCalendar } from '@/features/availability/AvailabilityMonthCalendar';
@@ -1260,11 +1258,11 @@ export function MemberDetailPage() {
                         : undefined
                     }
                   >
-                    <ConferenceTeamPicker
+                    <ClubSearchPicker
                       options={teamPickerOptions}
                       selectedIds={editDraft.teamIds}
                       onChange={(teamIds) => patchDraft({ teamIds })}
-                      ariaLabel="Assign clubs by conference"
+                      ariaLabel="Search clubs to assign"
                     />
                   </div>
                     {editDraft.teamIds.length > 0 && (
