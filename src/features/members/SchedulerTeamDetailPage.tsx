@@ -1,8 +1,17 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { EmptyState, EmptyStateBody } from '@patternfly/react-core';
+import { Button, EmptyState, EmptyStateBody } from '@patternfly/react-core';
 import { useApp, useAppHref } from '@/app/AppContext';
+import { useAppFeedback } from '@/app/feedback/feedbackContext';
 import { memberListName } from '@/domain/members';
+import {
+  withTeamAdminClub,
+  withoutTeamAdminClub,
+} from '@/domain/memberSearch';
+import type { UserProfile } from '@/domain/types';
+import { isFirebaseConfigured } from '@/services/firebase';
+import { defaultOrgId, saveAssignerMemberProfile } from '@/services/orgMembers';
+import { MemberSearchPicker } from '@/ui/MemberSearchPicker';
 import {
   formatTeamAddress,
   scheduleTeamEntries,
@@ -25,7 +34,11 @@ const FALLBACK_BACK: BackNav = { to: '/about/members/teams', label: 'Teams' };
 export function SchedulerTeamDetailPage() {
   const { teamId } = useParams();
   const location = useLocation();
-  const { currentUser, state } = useApp();
+  const { currentUser, state, store, hasAssignerRole, isAssignerView } =
+    useApp();
+  const { notify } = useAppFeedback();
+  const canManage = isAssignerView && hasAssignerRole;
+  const [savingUid, setSavingUid] = useState<string | null>(null);
   const membersHref = useAppHref('/about/members');
   const teamsBaseHref = useAppHref('/about/members/teams');
   useContextualAppBack(FALLBACK_BACK);
@@ -58,6 +71,62 @@ export function SchedulerTeamDetailPage() {
     () => (teamId ? teamAdminsForTeam(teamId, state.users) : []),
     [teamId, state.users],
   );
+
+  const adminUids = useMemo(
+    () => new Set(admins.map((u) => u.uid)),
+    [admins],
+  );
+
+  /** Save a member's roles/clubs (same path as member page Edit info). */
+  const saveMember = async (
+    user: UserProfile,
+    next: UserProfile,
+    doneMessage: string,
+  ) => {
+    setSavingUid(user.uid);
+    try {
+      store.updateProfile(user.uid, next);
+      if (isFirebaseConfigured && !user.uid.startsWith('u_')) {
+        await saveAssignerMemberProfile(defaultOrgId(), {
+          ...store.getState().users.find((u) => u.uid === user.uid)!,
+          ...next,
+        });
+      }
+      notify(doneMessage, 'success');
+    } catch (err) {
+      store.updateProfile(user.uid, user); // undo local change
+      notify(
+        err instanceof Error ? err.message : 'Could not save member.',
+        'error',
+      );
+    } finally {
+      setSavingUid(null);
+    }
+  };
+
+  const addAdmin = (user: UserProfile) => {
+    if (!teamId || !team) return;
+    void saveMember(
+      user,
+      withTeamAdminClub(user, teamId),
+      `${memberListName(user)} is now a Team Admin for ${team.name}`,
+    );
+  };
+
+  const removeAdmin = (user: UserProfile) => {
+    if (!teamId || !team) return;
+    const lastClub = user.teamIds.filter((id) => id !== teamId).length === 0;
+    const ok = window.confirm(
+      `Remove ${memberListName(user)} as Team Admin for ${team.name}?` +
+        (lastClub ? '\n\nThis is their only club, so their Team Admin role is removed too.' : ''),
+    );
+    if (!ok) return;
+    void saveMember(
+      user,
+      withoutTeamAdminClub(user, teamId),
+      `${memberListName(user)} removed from ${team.name}`,
+    );
+  };
 
   const contacts = useMemo(
     () => (team ? teamContactPeople(team) : []),
@@ -130,8 +199,12 @@ export function SchedulerTeamDetailPage() {
         ) : (
           <ul className="rs-list">
             {admins.map((user) => (
-              <li key={user.uid}>
+              <li
+                key={user.uid}
+                style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+              >
                 <Link
+                  style={{ flex: 1, minWidth: 0 }}
                   to={`${membersHref}/${user.uid}`}
                   state={backState({
                     to: `${teamsBaseHref}/${team.id}`,
@@ -146,14 +219,44 @@ export function SchedulerTeamDetailPage() {
                     <p className="rs-member-row__meta">{user.email}</p>
                   </div>
                 </Link>
+                {canManage ? (
+                  <Button
+                    variant="link"
+                    isInline
+                    isDanger
+                    isDisabled={savingUid != null}
+                    isLoading={savingUid === user.uid}
+                    onClick={() => removeAdmin(user)}
+                    aria-label={`Remove ${memberListName(user)} as Team Admin`}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
-        <p className="rs-detail-note pf-v6-u-mt-sm">
-          To assign someone: open their member profile, edit member info, enable
-          Team Admin, and check this club.
-        </p>
+        {canManage ? (
+          <div className="pf-v6-u-mt-md">
+            <p className="rs-detail-note">Add a Team Admin:</p>
+            <MemberSearchPicker
+              users={state.users}
+              excludeUids={adminUids}
+              onPick={addAdmin}
+              disabled={savingUid != null}
+              ariaLabel={`Search members to add as Team Admin for ${team.name}`}
+            />
+            <p className="rs-detail-note pf-v6-u-mt-sm">
+              Picking someone turns on their Team Admin role and links them to
+              this club. They need to have signed in to the app at least once.
+            </p>
+          </div>
+        ) : (
+          <p className="rs-detail-note pf-v6-u-mt-sm">
+            To assign someone: open their member profile, edit member info,
+            enable Team Admin, and check this club.
+          </p>
+        )}
       </section>
 
       {contacts.length > 0 && (
