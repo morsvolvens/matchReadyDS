@@ -17,6 +17,7 @@ import {
   type FivePointValue,
 } from '@/domain/fivePointScale';
 import type { CardLawId, PlayerPosition } from '@/domain/cardLaws';
+import { IS_DSRRS } from '@/config/brand';
 
 /** Minutes after kickoff when MO/AR/CMO report notices open. */
 export const REPORT_DUE_AFTER_MS = 90 * 60 * 1000;
@@ -37,14 +38,29 @@ export type MatchReportStatus = 'pending' | 'submitted';
 export type CompetitionUnion =
   | 'rugby_texas_youth'
   | 'ncr_lonestar_college'
-  | 'texas_rugby_union_club';
+  | 'texas_rugby_union_club'
+  | 'true_south_club'
+  | 'dsrrs_youth'
+  | 'dsrrs_other';
 
 export const COMPETITION_UNION_LABELS: Record<CompetitionUnion, string> = {
   rugby_texas_youth: 'Rugby Texas Youth Rugby (HS Boys, HS Girls, Youth)',
   ncr_lonestar_college: 'Lone Star College Rugby (Men’s/Women’s)',
   texas_rugby_union_club:
     'Texas Rugby Union Club Rugby (Men’s/Women’s D1–D4, Senior)',
+  true_south_club: 'True South Rugby Union club rugby (Men’s/Women’s)',
+  dsrrs_youth: 'Youth / high school rugby',
+  dsrrs_other: 'Other (friendly, tournament, invitational)',
 };
+
+/** Unions offered on the card report for this deployment. */
+export const CARD_REPORT_UNIONS: CompetitionUnion[] = IS_DSRRS
+  ? ['true_south_club', 'dsrrs_youth', 'dsrrs_other']
+  : ['rugby_texas_youth', 'ncr_lonestar_college', 'texas_rugby_union_club'];
+
+export const ALL_COMPETITION_UNIONS = Object.keys(
+  COMPETITION_UNION_LABELS,
+) as CompetitionUnion[];
 
 export type CardColor = 'yellow' | 'red';
 
@@ -1283,6 +1299,13 @@ export function defaultCompetitionUnion(
   match: Match,
 ): CompetitionUnion | '' {
   const c = (match.competition ?? '').toLowerCase();
+  if (IS_DSRRS) {
+    if (/\b(youth|hs|high school|u1\d|u\d)\b|boys|girls/.test(c)) {
+      return 'dsrrs_youth';
+    }
+    if (c.includes('true south') || /\bd\d\b/.test(c)) return 'true_south_club';
+    return c ? 'dsrrs_other' : 'true_south_club';
+  }
   if (
     c.includes('college') ||
     c.includes('ncr') ||

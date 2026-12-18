@@ -15,6 +15,7 @@ import { useApp } from '@/app/AppContext';
 import { useAppFeedback } from '@/app/feedback/feedbackContext';
 import {
   CARD_CONFERENCE_LABELS,
+  CARD_REPORT_UNIONS,
   COMPETITION_UNION_LABELS,
   cardReportDocId,
   defaultCardConference,
@@ -623,7 +624,7 @@ export function CardReportPage() {
                 aria-label="Competition union"
               >
                 <FormSelectOption value="" label="Select union" />
-                {(Object.keys(COMPETITION_UNION_LABELS) as CompetitionUnion[]).map(
+                {CARD_REPORT_UNIONS.map(
                   (k) => (
                     <FormSelectOption
                       key={k}

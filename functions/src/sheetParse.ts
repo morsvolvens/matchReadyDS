@@ -314,7 +314,15 @@ export function normalizeGender(raw?: string): 'men' | 'women' {
   return 'men';
 }
 
+/**
+ * Competition used when a row or request leaves it blank. Upstream labels
+ * these Lonestar; other societies get a plain placeholder that still
+ * carries the gender (see genderFromCompetitionName).
+ */
 export function competitionForGender(gender: 'men' | 'women'): string {
+  if (process.env.DEFAULT_ORG_ID === 'dsrrs') {
+    return gender === 'women' ? 'Women (no competition)' : 'Men (no competition)';
+  }
   return gender === 'women' ? 'Lonestar Women' : 'Lonestar Men';
 }
 

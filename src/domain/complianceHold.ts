@@ -1,19 +1,44 @@
+import { IS_DSRRS, PUBLIC_CONTACT_EMAIL } from '@/config/brand';
 import { orgTimeZone } from '@/domain/matchTime';
 import type { ComplianceHold, Match, UserProfile } from '@/domain/types';
 
 export type { ComplianceHold };
 
 /** Society name for compliance-hold messaging. */
-export const COMPLIANCE_HOLD_SOCIETY_NAME =
-  'Texas Rugby Referee Society (TRRA)';
+export const COMPLIANCE_HOLD_SOCIETY_NAME = IS_DSRRS
+  ? 'Deep South Rugby Referee Society (DSRRS)'
+  : 'Texas Rugby Referee Society (TRRA)';
 
-/** Default assigner-of-record contact on compliance holds. */
+/** Upstream (Texas) assigner-of-record contact on compliance holds. */
 export const COMPLIANCE_HOLD_CONTACT = {
   name: 'Justin X. Hale',
   email: 'justinxhale@gmail.com',
   phone: '(979) 703-0894',
   channels: 'WhatsApp or GroupMe',
 } as const;
+
+export interface ComplianceHoldContact {
+  name: string;
+  email: string;
+  phone: string;
+  channels: string;
+}
+
+/**
+ * Contact shown on a hold. DSRRS: the assigner who placed the hold, reached
+ * through the society inbox. Upstream: the fixed Texas contact.
+ */
+export function complianceHoldContact(
+  assigner?: Pick<UserProfile, 'displayName'> | null,
+): ComplianceHoldContact {
+  if (!IS_DSRRS) return { ...COMPLIANCE_HOLD_CONTACT };
+  return {
+    name: assigner?.displayName?.trim() || 'the DSRRS Assignments Officer',
+    email: PUBLIC_CONTACT_EMAIL,
+    phone: '',
+    channels: '',
+  };
+}
 
 export function isComplianceHeld(
   match: Pick<Match, 'complianceHold'>,
@@ -83,9 +108,13 @@ export function complianceHoldContactLine(
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
-export function complianceHoldContactSentence(): string {
-  const { name, email, phone, channels } = COMPLIANCE_HOLD_CONTACT;
-  return `contact ${name} at ${email}, ${phone}, on ${channels} as well`;
+export function complianceHoldContactSentence(
+  contact: ComplianceHoldContact = complianceHoldContact(),
+): string {
+  const { name, email, phone, channels } = contact;
+  const reach = [email, phone].filter(Boolean).join(', ');
+  const base = reach ? `contact ${name} at ${reach}` : `contact ${name}`;
+  return channels ? `${base}, on ${channels} as well` : base;
 }
 
 export function defaultComplianceHoldMessage(
@@ -96,7 +125,7 @@ export function defaultComplianceHoldMessage(
   const home = match.homeTeamName.trim();
   const away = match.awayTeamName.trim();
   const venue = match.venueName?.trim() || 'TBD';
-  const contact = complianceHoldContactSentence();
+  const contact = complianceHoldContactSentence(complianceHoldContact(assigner));
 
   return `MATCH ON HOLD — COMPLIANCE REQUIRED
 
@@ -131,7 +160,7 @@ export function applyComplianceHold(
   at = new Date().toISOString(),
 ): Match {
   const trimmed = message.trim();
-  const contact = COMPLIANCE_HOLD_CONTACT;
+  const contact = complianceHoldContact(assigner);
   return {
     ...match,
     complianceHold: {

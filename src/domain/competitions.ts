@@ -1,5 +1,6 @@
 import type { Match, OrgSettings, UserProfile } from '@/domain/types';
 import { DEFAULT_COMPETITIONS } from '@/domain/types';
+import { IS_DSRRS } from '@/config/brand';
 
 const LONE_STAR_MEN_ALIASES = new Set([
   'lone star men',
@@ -88,9 +89,13 @@ export function filterMatchesByCompetition(
   return matches.filter((m) => matchInCompetition(m, competition));
 }
 
+/** Competition for a blank one; DSRRS gets a placeholder, not Lonestar. */
 export function competitionForGender(
   gender: 'men' | 'women',
 ): string {
+  if (IS_DSRRS) {
+    return gender === 'women' ? 'Women (no competition)' : 'Men (no competition)';
+  }
   return gender === 'women' ? 'Lonestar Women' : 'Lonestar Men';
 }
 

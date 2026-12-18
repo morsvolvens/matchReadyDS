@@ -42,6 +42,7 @@ import {
   type CardIncident,
   type CardConference,
   type CmoReportPayload,
+  ALL_COMPETITION_UNIONS,
   type CompetitionUnion,
   type MatchReport,
   type MatchReportStatus,
@@ -2667,11 +2668,7 @@ export function cardReportFromFirestore(
   const matchId = typeof data.matchId === 'string' ? data.matchId : '';
   const officialId = typeof data.officialId === 'string' ? data.officialId : '';
   if (!matchId || !officialId) return null;
-  const unions: CompetitionUnion[] = [
-    'rugby_texas_youth',
-    'ncr_lonestar_college',
-    'texas_rugby_union_club',
-  ];
+  const unions = ALL_COMPETITION_UNIONS;
   const unionRaw = data.competitionUnion;
   const competitionUnion =
     typeof unionRaw === 'string' &&

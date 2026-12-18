@@ -30,7 +30,7 @@ import {
   uniqueDisplayedCompetitions,
 } from '@/domain/competitions';
 import { seedDemoMenJudicialCases } from '@/services/demoJudicialSeason';
-import { FINANCE_ENABLED, lensesForUser } from '@/app/AppContext';
+import { FINANCE_ENABLED, JUDICIAL_ENABLED, lensesForUser } from '@/app/AppContext';
 import type { UserProfile } from '@/domain/types';
 
 function baseReport(): CardReport {
@@ -308,14 +308,15 @@ describe('judicial lens', () => {
   };
 
   it('lensesForUser includes judicial', () => {
-    expect(lensesForUser(user)).toEqual(['judicial']);
+    const judicial = JUDICIAL_ENABLED ? ['judicial'] : [];
+    expect(lensesForUser(user)).toEqual(judicial);
     expect(
       lensesForUser({ ...user, roles: ['assigner', 'judicial'] }),
-    ).toEqual(
-      FINANCE_ENABLED
-        ? ['scheduler', 'finance', 'judicial']
-        : ['scheduler', 'judicial'],
-    );
+    ).toEqual([
+      'scheduler',
+      ...(FINANCE_ENABLED ? ['finance'] : []),
+      ...judicial,
+    ]);
   });
 });
 

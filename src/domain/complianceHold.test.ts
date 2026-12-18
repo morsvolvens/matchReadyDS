@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  COMPLIANCE_HOLD_CONTACT,
+  complianceHoldContact,
   COMPLIANCE_HOLD_SOCIETY_NAME,
   applyComplianceHold,
   clearComplianceHold,
@@ -45,7 +45,7 @@ describe('complianceHold', () => {
     expect(isComplianceHeld(baseMatch())).toBe(false);
   });
 
-  it('uses TRRA default template when blank', () => {
+  it('uses the society default template when blank', () => {
     const held = applyComplianceHold(baseMatch(), {
       uid: 'u1',
       displayName: 'Alex Assigner',
@@ -55,9 +55,10 @@ describe('complianceHold', () => {
     expect(held.complianceHold?.message).toContain('MATCH ON HOLD');
     expect(held.complianceHold?.message).toContain(COMPLIANCE_HOLD_SOCIETY_NAME);
     expect(held.complianceHold?.message).toContain('OFFICIAL NOTICE');
-    expect(held.complianceHold?.message).toContain('Justin X. Hale');
-    expect(held.complianceHold?.message).toContain('justinxhale@gmail.com');
-    expect(held.complianceHold?.lockedByName).toBe(COMPLIANCE_HOLD_CONTACT.name);
+    const contact = complianceHoldContact({ displayName: 'Alex Assigner' });
+    expect(held.complianceHold?.message).toContain(contact.name);
+    expect(held.complianceHold?.message).toContain(contact.email);
+    expect(held.complianceHold?.lockedByName).toBe(contact.name);
   });
 
   it('builds default message with team placeholders', () => {
@@ -66,8 +67,7 @@ describe('complianceHold', () => {
     });
     expect(msg).toContain('Home FC vs Away FC');
     expect(msg).toContain(COMPLIANCE_HOLD_SOCIETY_NAME);
-    expect(msg).toContain('justinxhale@gmail.com');
-    expect(msg).toContain('WhatsApp or GroupMe');
+    expect(msg).toContain(complianceHoldContact({ displayName: 'Alex Assigner' }).email);
   });
 
   it('clears hold', () => {
@@ -118,8 +118,9 @@ describe('complianceHold', () => {
       email: 'alex@example.com',
       phone: '555-0100',
     }, 'On hold');
+    const c = complianceHoldContact({ displayName: 'Alex' });
     expect(complianceHoldContactLine(held.complianceHold!)).toBe(
-      'justinxhale@gmail.com · (979) 703-0894 · WhatsApp or GroupMe',
+      [c.email, c.phone, c.channels].filter(Boolean).join(' · '),
     );
   });
 });
