@@ -4429,11 +4429,18 @@ class DemoStore {
     });
   }
 
-  releaseMatches(opts: { all?: boolean; from?: string; to?: string }): void {
+  releaseMatches(opts: {
+    all?: boolean;
+    from?: string;
+    to?: string;
+    /** Release only these matches (e.g. from the match page). */
+    matchIds?: string[];
+  }): void {
     this.set((s) => ({
       ...s,
       matches: s.matches.map((m) => {
         if (m.status !== 'draft') return m;
+        if (opts.matchIds && !opts.matchIds.includes(m.id)) return m;
         if (
           !opts.all &&
           opts.from &&

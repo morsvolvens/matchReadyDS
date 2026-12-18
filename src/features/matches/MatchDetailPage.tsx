@@ -114,7 +114,7 @@ import {
 } from '@/domain/complianceHold';
 import { ComplianceHoldOverlay } from '@/ui/ComplianceHoldOverlay';
 import { notifyComplianceHoldChange } from '@/services/complianceHoldNotify';
-import { defaultOrgId, clearMatchForfeitInFirestore, createGameRequestInFirestore, patchGameRequestContentInFirestore, saveComplianceHoldInFirestore, saveMatchCrewAssignment, saveMatchDetailsInFirestore, saveMatchForfeitInFirestore, saveMatchPlayedForfeitInFirestore, saveMatchRaiseHandInterest, saveMatchWorkflowInFirestore, callMatchSelfService } from '@/services/orgData';
+import { defaultOrgId, releaseDraftMatchesInFirestore, clearMatchForfeitInFirestore, createGameRequestInFirestore, patchGameRequestContentInFirestore, saveComplianceHoldInFirestore, saveMatchCrewAssignment, saveMatchDetailsInFirestore, saveMatchForfeitInFirestore, saveMatchPlayedForfeitInFirestore, saveMatchRaiseHandInterest, saveMatchWorkflowInFirestore, callMatchSelfService } from '@/services/orgData';
 import { callNotifyMatchChange } from '@/services/notify';
 import {
   formatRaiseHandInterestSlots,
@@ -340,6 +340,7 @@ export function MatchDetailPage() {
     hasAssignerRole,
     roleView,
     dataMode,
+    refresh,
   } = useApp();
   const officialQuickLook = useOfficialQuickLookOptional();
   const orgTz = orgTimeZone(state.org.timezone);
@@ -410,6 +411,7 @@ export function MatchDetailPage() {
   const requestSectionRef = useRef<HTMLElement | null>(null);
   const titleRowRef = useRef<HTMLDivElement | null>(null);
   const [reconfirmBusy, setReconfirmBusy] = useState(false);
+  const [releaseBusy, setReleaseBusy] = useState(false);
 
   useEffect(() => {
     setDetailsDraft(null);
@@ -1031,6 +1033,32 @@ export function MatchDetailPage() {
       }
     }
     setPickTarget(null);
+  };
+
+  /** Release this one draft to teams (same as Scheduler → Upload → Release). */
+  const releaseToTeams = async () => {
+    if (match.status !== 'draft' || releaseBusy) return;
+    if (dataMode !== 'live' || !isFirebaseConfigured) {
+      store.releaseMatches({ matchIds: [match.id] });
+      notify('Released to teams', 'success');
+      return;
+    }
+    setReleaseBusy(true);
+    try {
+      const n = await releaseDraftMatchesInFirestore(defaultOrgId(), [match], {
+        all: true,
+      });
+      notify(
+        n > 0 ? 'Released to teams' : 'This match is no longer a draft',
+        n > 0 ? 'success' : 'info',
+      );
+      refresh();
+    } catch (err) {
+      console.error('Failed to release match', err);
+      notify('Could not release this match. Try again.', 'error');
+    } finally {
+      setReleaseBusy(false);
+    }
   };
 
   const resendAssignmentEmail = () => {
@@ -1928,6 +1956,28 @@ export function MatchDetailPage() {
         >
           Teams and officials cannot confirm or change this match until you
           remove the hold from the match menu.
+        </Alert>
+      ) : null}
+
+      {!detailsDraft && isAssigner && match.status === 'draft' ? (
+        <Alert
+          variant="info"
+          title="Draft: not yet released to teams"
+          isInline
+        >
+          <p>
+            Team Admins can’t see or confirm this match until it’s released.
+          </p>
+          <div className="rs-actions rs-actions--inline">
+            <Button
+              variant="primary"
+              isDisabled={releaseBusy}
+              isLoading={releaseBusy}
+              onClick={() => void releaseToTeams()}
+            >
+              Release to teams
+            </Button>
+          </div>
         </Alert>
       ) : null}
 
