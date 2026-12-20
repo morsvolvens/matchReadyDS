@@ -57,7 +57,11 @@ import {
   processMailDocument,
   type MailDoc,
 } from './sendMail';
-import { runWeeklyAssignmentsReport } from './weeklyAssignments';
+import {
+  runWeeklyAssignmentsManual,
+  runWeeklyAssignmentsReport,
+  weekendFromSaturday,
+} from './weeklyAssignments';
 import { notifyMatchesReleased } from './matchesReleased';
 import { appOrigin } from './appLinks';
 import { appName } from './emailTemplates/shared';
@@ -334,6 +338,65 @@ export const weeklyAssignmentsReport = onSchedule(
         enqueueMail(db, { ...mail, event: 'weekly_assignments' }),
     });
     logger.info('weeklyAssignmentsReport', result);
+  },
+);
+
+/**
+ * Scheduler screen for the weekly assignments email: preview or send it for a
+ * chosen weekend. Body: { orgId?, saturday: 'YYYY-MM-DD', send?: boolean }
+ */
+export const weeklyAssignmentsEmailCallable = onCall(
+  { secrets: [googleServiceAccountJson], timeoutSeconds: 120, memory: '512MiB' },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError('unauthenticated', 'Sign in required');
+    }
+    const orgId =
+      String(request.data?.orgId ?? '').trim() ||
+      process.env.DEFAULT_ORG_ID ||
+      'lonestar';
+    await assertAssigner(request.auth.uid, orgId);
+    const saturday = String(request.data?.saturday ?? '').trim();
+    if (!weekendFromSaturday(saturday)) {
+      throw new HttpsError('invalid-argument', 'Pick a Saturday.');
+    }
+    const orgSnap = await db.doc(`orgs/${orgId}`).get();
+    const sheetId =
+      String(orgSnap.data()?.sheetId ?? '').trim() || process.env.SHEET_ID || '';
+    const sa = googleServiceAccountJson.value();
+    if (!sheetId || !sa) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Connect the schedule Sheet on the Upload page first.',
+      );
+    }
+    try {
+      const result = await runWeeklyAssignmentsManual({
+        db,
+        orgId,
+        sheetId,
+        serviceAccountJson: sa,
+        saturday,
+        send: request.data?.send === true,
+        appUrl: appOrigin(),
+        enqueue: (mail) =>
+          enqueueMail(db, { ...mail, event: 'weekly_assignments' }),
+      });
+      if (result.sent) {
+        logger.info('weeklyAssignmentsEmail sent', {
+          orgId,
+          saturday,
+          by: request.auth.uid,
+          recipients: result.to.length + result.bcc.length,
+        });
+      }
+      return result;
+    } catch (err) {
+      throw new HttpsError(
+        'failed-precondition',
+        err instanceof Error ? err.message : 'Could not build the weekly email.',
+      );
+    }
   },
 );
 

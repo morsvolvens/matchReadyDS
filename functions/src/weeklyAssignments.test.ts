@@ -8,7 +8,9 @@ import {
   renderWeeklyEmail,
   richText,
   shortTime,
+  upcomingSaturday,
   upcomingWeekend,
+  weekendFromSaturday,
   type ReportMatch,
 } from './weeklyAssignments';
 
@@ -131,5 +133,24 @@ describe('weekly email render', () => {
       ],
     });
     writeFileSync(out, `<!doctype html><meta charset="utf-8"><title>${email.subject}</title>${email.html}`);
+  });
+});
+
+describe('weekendFromSaturday', () => {
+  it('spans Saturday 00:00 to Monday 00:00 Central', () => {
+    const w = weekendFromSaturday('2027-01-16')!;
+    expect(w.start.toISOString()).toBe('2027-01-16T06:00:00.000Z');
+    expect(w.end.toISOString()).toBe('2027-01-18T06:00:00.000Z');
+  });
+
+  it('rejects non-Saturdays and bad dates', () => {
+    expect(weekendFromSaturday('2027-01-17')).toBeUndefined();
+    expect(weekendFromSaturday('2027-02-30')).toBeUndefined();
+    expect(weekendFromSaturday('next week')).toBeUndefined();
+  });
+
+  it('upcomingSaturday matches the Monday job weekend', () => {
+    // Monday Jan 11, 2027, 8 AM Central
+    expect(upcomingSaturday(new Date('2027-01-11T14:00:00Z'))).toBe('2027-01-16');
   });
 });

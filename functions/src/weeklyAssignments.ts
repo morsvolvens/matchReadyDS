@@ -531,43 +531,62 @@ export function renderWeeklyEmail(opts: {
 
 // --------------------------------------------------------------- run it
 
-export type WeeklyReportResult =
-  | { sent: false; reason: string }
-  | {
-      sent: true;
-      mailId: string;
-      subject: string;
-      recipients: number;
-      thisWeekend: number;
-      later: number;
-    };
+type OutgoingMail = {
+  to: string[];
+  bcc: string[];
+  replyTo?: string;
+  subject: string;
+  html: string;
+  text: string;
+};
 
-export async function runWeeklyAssignmentsReport(opts: {
+/**
+ * The weekend that starts on a given Saturday (YYYY-MM-DD, Central time):
+ * Saturday 00:00 to Monday 00:00. Undefined if it is not a valid Saturday.
+ */
+export function weekendFromSaturday(
+  saturday: string,
+): { start: Date; end: Date } | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(saturday.trim());
+  if (!m) return undefined;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const day = new Date(Date.UTC(y, mo - 1, d));
+  if (
+    day.getUTCFullYear() !== y ||
+    day.getUTCMonth() !== mo - 1 ||
+    day.getUTCDate() !== d ||
+    day.getUTCDay() !== 6
+  ) {
+    return undefined;
+  }
+  const mon = new Date(Date.UTC(y, mo - 1, d + 2));
+  return {
+    start: centralMidnightUtc(y, mo, d),
+    end: centralMidnightUtc(
+      mon.getUTCFullYear(),
+      mon.getUTCMonth() + 1,
+      mon.getUTCDate(),
+    ),
+  };
+}
+
+/** Saturday (YYYY-MM-DD, Central) of the weekend `upcomingWeekend` picks. */
+export function upcomingSaturday(now: Date): string {
+  return centralDateKey(upcomingWeekend(now).start.toISOString());
+}
+
+/** Build the email for one weekend (no send). Shared by the Monday job and the scheduler screen. */
+export async function buildWeeklyAssignmentsEmail(opts: {
   db: Firestore;
   orgId: string;
-  sheetId: string;
-  serviceAccountJson: string;
+  settings: WeeklyEmailSettings;
+  weekend: { start: Date; end: Date };
   appUrl?: string;
-  now?: Date;
-  enqueue: (mail: {
-    to: string[];
-    bcc: string[];
-    replyTo?: string;
-    subject: string;
-    html: string;
-    text: string;
-  }) => Promise<string>;
-}): Promise<WeeklyReportResult> {
-  const settings = await readWeeklyEmailSettings(
-    opts.serviceAccountJson,
-    opts.sheetId,
-  );
-  if (!settings.enabled) return { sent: false, reason: 'disabled in sheet' };
-  if (settings.to.length === 0 && settings.bcc.length === 0) {
-    return { sent: false, reason: 'no recipients in sheet' };
-  }
-
-  const { start, end } = upcomingWeekend(opts.now ?? new Date());
+}): Promise<{ mail: OutgoingMail; thisWeekend: number; later: number }> {
+  const { settings } = opts;
+  const { start, end } = opts.weekend;
   const laterEnd = new Date(end.getTime() + settings.weeksAhead * 7 * 86_400_000);
   const [thisWeekend, later] = await Promise.all([
     loadReportMatches(opts.db, opts.orgId, start.toISOString(), end.toISOString()),
@@ -584,20 +603,122 @@ export async function runWeeklyAssignmentsReport(opts: {
     appUrl: opts.appUrl,
   });
   // With no visible recipient, send to the first Bcc address so the email is valid.
-  const to = settings.to.length > 0 ? settings.to : [settings.bcc[0]];
+  const to = settings.to.length > 0 ? settings.to : settings.bcc.slice(0, 1);
   const bcc = settings.bcc.filter((b) => !to.includes(b));
-  const mailId = await opts.enqueue({
-    to,
-    bcc,
-    replyTo: settings.replyTo,
-    ...email,
-  });
   return {
-    sent: true,
-    mailId,
-    subject: email.subject,
-    recipients: to.length + bcc.length,
+    mail: { to, bcc, replyTo: settings.replyTo, ...email },
     thisWeekend: thisWeekend.length,
     later: later.length,
   };
+}
+
+export type WeeklyReportResult =
+  | { sent: false; reason: string }
+  | {
+      sent: true;
+      mailId: string;
+      subject: string;
+      recipients: number;
+      thisWeekend: number;
+      later: number;
+    };
+
+/** Monday job: obeys the sheet's `enabled` switch. */
+export async function runWeeklyAssignmentsReport(opts: {
+  db: Firestore;
+  orgId: string;
+  sheetId: string;
+  serviceAccountJson: string;
+  appUrl?: string;
+  now?: Date;
+  enqueue: (mail: OutgoingMail) => Promise<string>;
+}): Promise<WeeklyReportResult> {
+  const settings = await readWeeklyEmailSettings(
+    opts.serviceAccountJson,
+    opts.sheetId,
+  );
+  if (!settings.enabled) return { sent: false, reason: 'disabled in sheet' };
+  if (settings.to.length === 0 && settings.bcc.length === 0) {
+    return { sent: false, reason: 'no recipients in sheet' };
+  }
+
+  const built = await buildWeeklyAssignmentsEmail({
+    db: opts.db,
+    orgId: opts.orgId,
+    settings,
+    weekend: upcomingWeekend(opts.now ?? new Date()),
+    appUrl: opts.appUrl,
+  });
+  const mailId = await opts.enqueue(built.mail);
+  return {
+    sent: true,
+    mailId,
+    subject: built.mail.subject,
+    recipients: built.mail.to.length + built.mail.bcc.length,
+    thisWeekend: built.thisWeekend,
+    later: built.later,
+  };
+}
+
+export type WeeklyEmailManualResult = {
+  saturday: string;
+  /** The sheet's `enabled` switch: whether the Monday 8 AM send is on. */
+  mondayEnabled: boolean;
+  to: string[];
+  bcc: string[];
+  replyTo?: string;
+  subject: string;
+  html: string;
+  thisWeekend: number;
+  later: number;
+  sent: boolean;
+  mailId?: string;
+};
+
+/**
+ * Scheduler screen: preview or send the email for a chosen Saturday.
+ * Works whether or not the Monday send is enabled in the sheet.
+ */
+export async function runWeeklyAssignmentsManual(opts: {
+  db: Firestore;
+  orgId: string;
+  sheetId: string;
+  serviceAccountJson: string;
+  saturday: string;
+  send: boolean;
+  appUrl?: string;
+  enqueue: (mail: OutgoingMail) => Promise<string>;
+}): Promise<WeeklyEmailManualResult> {
+  const weekend = weekendFromSaturday(opts.saturday);
+  if (!weekend) throw new Error('Pick a Saturday (YYYY-MM-DD).');
+  const settings = await readWeeklyEmailSettings(
+    opts.serviceAccountJson,
+    opts.sheetId,
+  );
+  const built = await buildWeeklyAssignmentsEmail({
+    db: opts.db,
+    orgId: opts.orgId,
+    settings,
+    weekend,
+    appUrl: opts.appUrl,
+  });
+  const result: WeeklyEmailManualResult = {
+    saturday: opts.saturday,
+    mondayEnabled: settings.enabled,
+    to: built.mail.to,
+    bcc: built.mail.bcc,
+    replyTo: built.mail.replyTo,
+    subject: built.mail.subject,
+    html: built.mail.html,
+    thisWeekend: built.thisWeekend,
+    later: built.later,
+    sent: false,
+  };
+  if (!opts.send) return result;
+  if (built.mail.to.length === 0) {
+    throw new Error('No recipients: add a "to" or "bcc" row in the sheet’s Weekly email tab.');
+  }
+  result.mailId = await opts.enqueue(built.mail);
+  result.sent = true;
+  return result;
 }

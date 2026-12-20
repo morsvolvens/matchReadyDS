@@ -11,6 +11,7 @@ import { isKickoffInDateRange } from '@/domain/matchTime';
 import { parseGoogleSheetId } from '@/domain/sheetLink';
 import { formatDueBadge } from '@/features/referee/reports/dueCounts';
 import { ReleaseDraftPreviewModal } from '@/features/scheduler/upload/ReleaseDraftPreviewModal';
+import { WeeklyEmailPanel } from '@/features/scheduler/upload/WeeklyEmailPanel';
 import { isFirebaseConfigured } from '@/services/firebase';
 import {
   callNotifyMatchesReleased,
@@ -73,6 +74,7 @@ function callableErrorMessage(err: unknown): string {
  * Scheduler Upload — ordered for the real workflow:
  * 1) Connect Sheet + sync schedule
  * 2) Release drafts to teams
+ * 3) Weekly assignments email (preview / send for a chosen weekend)
  */
 export function SchedulerUploadPage() {
   const { state, store, refresh } = useApp();
@@ -365,6 +367,8 @@ export function SchedulerUploadPage() {
           </Button>
         </div>
       </section>
+
+      <WeeklyEmailPanel />
 
       <ReleaseDraftPreviewModal
         isOpen={draftPreview != null}
