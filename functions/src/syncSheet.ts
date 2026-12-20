@@ -6,6 +6,7 @@ import {
 } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { sheetTeamLabelForWrite } from './approveFixtureRequest';
+import { syncMatchReportScore } from './matchReportScores';
 import {
   buildCrewFieldsForLevel,
   hasStockCrewInFirestore,
@@ -41,6 +42,8 @@ export type SyncSheetResult = {
   cancelled: number;
   removed: number;
   teams: number;
+  /** Final scores filled in from submitted reports during this sync. */
+  scoresFilled: number;
   sheetSyncedAt: string;
 };
 
@@ -811,6 +814,25 @@ export async function runSheetSync(opts: {
   }
   await flushBatch();
 
+  // Safety net for final scores: the syncSubmittedMatchScore trigger normally
+  // copies a submitted MO score onto the match. If it was missed (for example
+  // the trigger was not deployed yet), fill it in here for games already played.
+  let scoresFilled = 0;
+  const nowIso = new Date().toISOString();
+  for (const docSnap of remainingMatches.docs) {
+    const data = docSnap.data();
+    if (data.homeScore != null && data.awayScore != null) continue;
+    if (data.status === 'cancelled' || data.forfeitTeamId || data.isTournament) continue;
+    const kickoffAt = String(data.kickoffAt ?? '');
+    if (!kickoffAt || kickoffAt > nowIso) continue;
+    try {
+      const score = await syncMatchReportScore(db, orgId, docSnap.id, { onlyMissing: true });
+      if (score) scoresFilled += 1;
+    } catch (err) {
+      logger.warn('Score fill-in failed', { orgId, matchId: docSnap.id, err: String(err) });
+    }
+  }
+
   logger.info('Sheet sync complete', {
     orgId,
     sheetId,
@@ -820,6 +842,7 @@ export async function runSheetSync(opts: {
     removed,
     teams: teamsById.size,
     teamsRemoved,
+    scoresFilled,
   });
 
   return {
@@ -831,6 +854,7 @@ export async function runSheetSync(opts: {
     cancelled,
     removed,
     teams: teamsById.size,
+    scoresFilled,
     sheetSyncedAt,
   };
 }

@@ -1,8 +1,9 @@
 /**
  * Repair missing event scores from existing submitted MO reports.
- * Requires GOOGLE_APPLICATION_CREDENTIALS; dry-run by default.
+ * Requires GOOGLE_APPLICATION_CREDENTIALS and GCLOUD_PROJECT; dry-run by default.
  * node functions/lib/backfillMatchReportScores.js --match APP-... [--write]
- * Omit --match to check all matches in --org (default lonestar).
+ * Omit --match to check all matches in --org (default DEFAULT_ORG_ID, else lonestar).
+ * DSRRS: the project must be named explicitly so this never touches matchreadytx.
  */
 import { requireCliFirestore } from './cliFirebaseAuth';
 import { syncMatchReportScore } from './matchReportScores';
@@ -18,10 +19,12 @@ async function main(): Promise<void> {
     }
     return value;
   };
-  const orgId = option('--org', 'lonestar');
+  const orgId = option('--org', process.env.DEFAULT_ORG_ID || 'lonestar');
   const matchId = option('--match', '');
   const write = args.includes('--write');
-  const db = requireCliFirestore(process.env.GCLOUD_PROJECT || 'matchreadytx');
+  const projectId = process.env.GCLOUD_PROJECT;
+  if (!projectId) throw new Error('Set GCLOUD_PROJECT (e.g. dsrrs-matchready-test) first.');
+  const db = requireCliFirestore(projectId);
   const ids = matchId ? [matchId] : (
     await db.collection('orgs').doc(orgId).collection('matches').get()
   ).docs.map((doc) => doc.id);
