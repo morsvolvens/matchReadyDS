@@ -153,14 +153,6 @@ service cloud.firestore {
             || (
               request.resource.data.birthday is string
               && request.resource.data.birthday.size() > 0
-              && request.resource.data.homeStreet is string
-              && request.resource.data.homeStreet.size() > 0
-              && request.resource.data.homeCity is string
-              && request.resource.data.homeCity.size() > 0
-              && request.resource.data.homeRegion is string
-              && request.resource.data.homeRegion.size() > 0
-              && request.resource.data.homePostalCode is string
-              && request.resource.data.homePostalCode.size() > 0
               && request.resource.data.refereeingSince is string
               && request.resource.data.refereeingSince.size() > 0
               && request.resource.data.jerseySize is string
