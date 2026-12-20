@@ -29,4 +29,5 @@ export {
 } from './gameRequestDeclined';
 
 export { teamLinkRequestEmailBody } from './teamLinkRequest';
+export { fixtureRequestEmailBody } from './fixtureRequest';
 export { complianceHoldEmailBody } from './complianceHold';

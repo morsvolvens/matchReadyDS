@@ -23,3 +23,11 @@ export function matchAppUrl(matchId: string): string {
   const path = `/matches/${encodeURIComponent(matchId)}`;
   return origin ? `${origin}${path}` : path;
 }
+
+/** Scheduler → Schedule → Requests → Fixtures (approve / decline). */
+export const SCHEDULER_FIXTURE_REQUESTS_PATH =
+  '/scheduler/schedule/requests/fixtures';
+
+export function schedulerFixtureRequestsUrl(): string {
+  return `${appOrigin()}${SCHEDULER_FIXTURE_REQUESTS_PATH}`;
+}
