@@ -16,6 +16,7 @@ import {
   uniqueMatchCalendarDates,
 } from '@/domain/divisionFilters';
 import { matchInCompetition } from '@/domain/competitions';
+import { matchHasTeam, teamFilterOptions } from '@/domain/teamFilter';
 import { pendingRaiseHandRequestsForMatch } from '@/domain/requests';
 import {
   crewPeople,
@@ -134,6 +135,7 @@ export function SchedulerSchedulePage() {
     competitionFilter,
     dateFilter,
     statusFilter,
+    teamFilter,
     setDateFilter,
     setScheduleFilters,
   } = useSchedulerScheduleFilterParams();
@@ -156,6 +158,7 @@ export function SchedulerSchedulePage() {
       level: levelFilter,
       competition: competitionFilter,
       status: statusFilter,
+      team: teamFilter,
     }),
   );
 
@@ -166,6 +169,11 @@ export function SchedulerSchedulePage() {
   const needsReassignmentPool = useMemo(
     () => matchesNeedingReassignment(state.matches),
     [state.matches],
+  );
+
+  const teamsById = useMemo(
+    () => new Map(state.teams.map((t) => [t.id, t])),
+    [state.teams],
   );
 
   const filterOptions = useMemo(
@@ -193,6 +201,7 @@ export function SchedulerSchedulePage() {
           if (!matchInCompetition(m, competitionFilter)) {
             return false;
           }
+          if (!matchHasTeam(m, teamsById, teamFilter)) return false;
           return matchesStatus(m);
         }),
       ),
@@ -201,6 +210,8 @@ export function SchedulerSchedulePage() {
       genderFilter,
       levelFilter,
       competitionFilter,
+      teamFilter,
+      teamsById,
       matchesStatus,
     ],
   );
@@ -213,6 +224,7 @@ export function SchedulerSchedulePage() {
         if (!matchInCompetition(m, competitionFilter)) {
           return false;
         }
+        if (!matchHasTeam(m, teamsById, teamFilter)) return false;
         if (!matchOnCalendarDate(m, dateFilter)) return false;
         return matchesStatus(m);
       })
@@ -222,6 +234,8 @@ export function SchedulerSchedulePage() {
     genderFilter,
     levelFilter,
     competitionFilter,
+    teamFilter,
+    teamsById,
     dateFilter,
     matchesStatus,
   ]);
@@ -320,8 +334,14 @@ export function SchedulerSchedulePage() {
     genderFilter,
     levelFilter,
     competitionFilter,
+    teamFilter,
     statusFilter === 'all' ? null : statusFilter,
   ].filter(Boolean).length;
+  // Teams in the chosen competition (or all), so the list stays short.
+  const draftTeamOptions = teamFilterOptions(
+    state.matches.filter((m) => matchInCompetition(m, draftFilters.competition)),
+    teamsById,
+  );
   const draftOptions = divisionFilterOptionsFromMatches(
     state.matches,
     draftFilters.competition,
@@ -332,6 +352,7 @@ export function SchedulerSchedulePage() {
       level: levelFilter,
       competition: competitionFilter,
       status: statusFilter,
+      team: teamFilter,
     });
     setFiltersOpen(true);
   };
@@ -382,6 +403,7 @@ export function SchedulerSchedulePage() {
             level: null,
             competition: null,
             status: 'all',
+            team: null,
           })
         }
         onApply={() => {
@@ -398,6 +420,7 @@ export function SchedulerSchedulePage() {
               competition: next,
               level: null,
               gender: null,
+              team: null,
             }))
           }
           placeholder="All competitions"
@@ -405,6 +428,15 @@ export function SchedulerSchedulePage() {
             value,
             label: value,
           }))}
+        />
+        <RsFilterSelect
+          label="Team"
+          value={draftFilters.team}
+          onChange={(next) =>
+            setDraftFilters((current) => ({ ...current, team: next }))
+          }
+          placeholder="All teams"
+          options={draftTeamOptions.map((value) => ({ value, label: value }))}
         />
         {SHOW_MATCH_TIER ? (
           <RsFilterSelect

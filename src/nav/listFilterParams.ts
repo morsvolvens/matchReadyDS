@@ -255,6 +255,8 @@ export type SchedulerScheduleFilters = {
   level: string | null;
   competition: string | null;
   status: SchedulerStatusFilter;
+  /** Team label as shown on the card, e.g. "(BR) Baton Rouge" (home or away). */
+  team: string | null;
 };
 
 export function applySchedulerScheduleFilters(
@@ -264,6 +266,7 @@ export function applySchedulerScheduleFilters(
   patchSearchParam(params, 'gender', value.gender);
   patchSearchParam(params, 'level', value.level);
   patchSearchParam(params, 'competition', value.competition);
+  patchSearchParam(params, 'team', value.team);
   patchSearchParam(
     params,
     'status',
@@ -305,6 +308,7 @@ export function useSchedulerScheduleFilterParams() {
     searchParams.get('status'),
     searchParams.get('needs'),
   );
+  const teamFilter = searchParams.get('team') || null;
 
   const setStatusFilter = useCallback(
     (value: SchedulerStatusFilter) => {
@@ -327,6 +331,7 @@ export function useSchedulerScheduleFilterParams() {
     searchParams,
     ...division,
     statusFilter,
+    teamFilter,
     setStatusFilter,
     setScheduleFilters,
   };
