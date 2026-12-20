@@ -83,8 +83,10 @@ describe('applySchedulerScheduleFilters', () => {
       level: 'Tier 1',
       competition: 'Lonestar Women',
       status: 'needs_assignment',
+      team: '(BR) Baton Rouge',
     });
     expect(params.get('date')).toBe('2026-10-10');
+    expect(params.get('team')).toBe('(BR) Baton Rouge');
     expect(params.get('gender')).toBe('women');
     expect(params.get('level')).toBe('Tier 1');
     expect(params.get('competition')).toBe('Lonestar Women');
