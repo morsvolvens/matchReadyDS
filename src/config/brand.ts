@@ -37,3 +37,6 @@ export const BRAND_LOGO_SRC = BRAND_ICON_DIR ? `${BRAND_ICON_DIR}/logo.png` : nu
 export function brandIconPath(file: string): string {
   return `${BRAND_ICON_DIR}/${file}`;
 }
+
+/** Offer email + password sign-in beside Google. DSRRS: on (Dec 19 call); needs Email/Password enabled in Firebase Auth. */
+export const SHOW_EMAIL_PASSWORD_SIGNIN = IS_DSRRS;

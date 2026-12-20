@@ -385,6 +385,8 @@ export async function runSubmitTeamLinkRequests(opts: {
   uid: string;
   teamIds: string[];
   serviceAccountJson?: string;
+  /** False for an email/password account whose email is not verified: never auto-approve. */
+  emailVerified?: boolean;
 }): Promise<{
   ok: true;
   autoApproved: string[];
@@ -459,6 +461,7 @@ export async function runSubmitTeamLinkRequests(opts: {
       ? (teamSnap.data()!.contactEmails as string[])
       : [];
     const onContacts =
+      opts.emailVerified !== false &&
       Boolean(email) &&
       contacts.some((c) => normEmail(String(c)) === email);
 

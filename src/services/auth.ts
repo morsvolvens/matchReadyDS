@@ -1,5 +1,9 @@
 import {
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   OAuthProvider,
   getRedirectResult,
   onAuthStateChanged,
@@ -93,7 +97,89 @@ export async function signOutFirebase(): Promise<void> {
   await firebaseSignOut(auth);
 }
 
-/** Subscribe to Firebase Auth; no-op when Firebase is not configured. */
+// ------------------------------------------------- email + password
+
+/**
+ * Email/password accounts must verify their address before the app treats
+ * them as signed in (Google accounts are verified by Google). This stops
+ * someone claiming a club contact's email to be auto-approved as Team Admin.
+ */
+export function needsEmailVerification(user: User): boolean {
+  return (
+    !user.emailVerified &&
+    user.providerData.length > 0 &&
+    user.providerData.every((p) => p.providerId === 'password')
+  );
+}
+
+function verificationSettings() {
+  return typeof window !== 'undefined'
+    ? { url: window.location.origin + '/' }
+    : undefined;
+}
+
+export async function signInWithEmailPassword(
+  email: string,
+  password: string,
+): Promise<User> {
+  const result = await signInWithEmailAndPassword(
+    requireAuth(),
+    email.trim(),
+    password,
+  );
+  return result.user;
+}
+
+/** Create an account and send the verification email. */
+export async function registerWithEmailPassword(
+  email: string,
+  password: string,
+): Promise<User> {
+  const result = await createUserWithEmailAndPassword(
+    requireAuth(),
+    email.trim(),
+    password,
+  );
+  await sendEmailVerification(result.user, verificationSettings());
+  return result.user;
+}
+
+export async function resendVerificationEmail(): Promise<void> {
+  const user = requireAuth().currentUser;
+  if (!user) throw new Error('Sign in again to resend the email.');
+  await sendEmailVerification(user, verificationSettings());
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(requireAuth(), email.trim(), verificationSettings());
+}
+
+const authListeners = new Set<(user: User | null) => void>();
+
+/**
+ * After the user clicks the link in the verification email: reload, refresh
+ * the ID token (so Cloud Functions see email_verified) and let the app in.
+ */
+export async function recheckEmailVerified(): Promise<boolean> {
+  const user = requireAuth().currentUser;
+  if (!user) return false;
+  await user.reload();
+  if (!user.emailVerified) return false;
+  await user.getIdToken(true);
+  for (const listener of authListeners) listener(user);
+  return true;
+}
+
+/** Signed in with a password but not verified yet (for the sign-in screen). */
+export function pendingVerificationEmail(): string | null {
+  const user = auth?.currentUser;
+  return user && needsEmailVerification(user) ? (user.email ?? '') : null;
+}
+
+/**
+ * Subscribe to Firebase Auth; no-op when Firebase is not configured.
+ * Unverified email/password accounts are reported as signed out.
+ */
 export function subscribeAuth(
   onUser: (user: User | null) => void,
 ): () => void {
@@ -101,5 +187,12 @@ export function subscribeAuth(
     onUser(null);
     return () => undefined;
   }
-  return onAuthStateChanged(auth, onUser);
+  const emit = (user: User | null) =>
+    onUser(user && needsEmailVerification(user) ? null : user);
+  authListeners.add(emit);
+  const unsub = onAuthStateChanged(auth, emit);
+  return () => {
+    authListeners.delete(emit);
+    unsub();
+  };
 }
