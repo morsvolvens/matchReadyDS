@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/config/brand';
+import { APP_NAME, REQUIRE_HOME_ADDRESS } from '@/config/brand';
 import { useMemo, useRef, useState } from 'react';
 import {
   Button,
@@ -202,12 +202,12 @@ export function ProfilePage() {
       : Boolean(phone.trim()) &&
         (needsRefDetails
           ? Boolean(birthday.trim()) &&
-            hasCompleteHomeAddress({
+            (!REQUIRE_HOME_ADDRESS || hasCompleteHomeAddress({
               homeStreet,
               homeCity,
               homeRegion,
               homePostalCode,
-            }) &&
+            })) &&
             levelOk &&
             /^\d{4}$/.test(refereeingSince.trim()) &&
             Number(refereeingSince) >= 1950 &&
@@ -826,7 +826,7 @@ export function ProfilePage() {
         {needsRefDetails && (
           <>
             <div className="rs-form-row rs-form-row--2">
-              <FormGroup label="Street address" isRequired>
+              <FormGroup label="Street address" isRequired={REQUIRE_HOME_ADDRESS}>
                 <TextInput
                   value={homeStreet}
                   onChange={(_, v) => setHomeStreet(v)}
@@ -844,21 +844,21 @@ export function ProfilePage() {
               </FormGroup>
             </div>
             <div className="rs-form-row rs-form-row--3">
-              <FormGroup label="City" isRequired>
+              <FormGroup label="City" isRequired={REQUIRE_HOME_ADDRESS}>
                 <TextInput
                   value={homeCity}
                   onChange={(_, v) => setHomeCity(v)}
                   autoComplete="address-level2"
                 />
               </FormGroup>
-              <FormGroup label="State" isRequired>
+              <FormGroup label="State" isRequired={REQUIRE_HOME_ADDRESS}>
                 <TextInput
                   value={homeRegion}
                   onChange={(_, v) => setHomeRegion(v)}
                   autoComplete="address-level1"
                 />
               </FormGroup>
-              <FormGroup label="ZIP" isRequired>
+              <FormGroup label="ZIP" isRequired={REQUIRE_HOME_ADDRESS}>
                 <TextInput
                   value={homePostalCode}
                   onChange={(_, v) => setHomePostalCode(v)}
@@ -869,7 +869,9 @@ export function ProfilePage() {
             <FormHelperText>
               <HelperText>
                 <HelperTextItem>
-                  Home address for referee/CMO mileage estimates.
+                  {REQUIRE_HOME_ADDRESS
+                    ? 'Home address for referee/CMO mileage estimates.'
+                    : 'Optional. Home address for mileage estimates on long trips.'}
                 </HelperTextItem>
               </HelperText>
             </FormHelperText>

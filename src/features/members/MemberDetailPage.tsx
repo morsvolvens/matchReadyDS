@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/config/brand';
+import { APP_NAME, REQUIRE_HOME_ADDRESS } from '@/config/brand';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
@@ -210,10 +210,12 @@ function validateMemberEditDraft(
   }
 
   if (needsRef) {
-    if (!draft.homeStreet.trim()) push('homeStreet');
-    if (!draft.homeCity.trim()) push('homeCity');
-    if (!draft.homeRegion.trim()) push('homeRegion');
-    if (!draft.homePostalCode.trim()) push('homePostalCode');
+    if (REQUIRE_HOME_ADDRESS) {
+      if (!draft.homeStreet.trim()) push('homeStreet');
+      if (!draft.homeCity.trim()) push('homeCity');
+      if (!draft.homeRegion.trim()) push('homeRegion');
+      if (!draft.homePostalCode.trim()) push('homePostalCode');
+    }
     if (!draft.levelUnknown) {
       const n = Number(draft.refereeLevel);
       if (!Number.isFinite(n) || n < 1 || n > 20) push('refereeLevel');
@@ -1323,7 +1325,7 @@ export function MemberDetailPage() {
                 <div className="rs-form-row rs-form-row--2">
                   <FormGroup
                     label="Street address"
-                    isRequired
+                    isRequired={REQUIRE_HOME_ADDRESS}
                     className={fieldErrorClass('homeStreet')}
                   >
                     <TextInput
@@ -1341,7 +1343,7 @@ export function MemberDetailPage() {
                 <div className="rs-form-row rs-form-row--3">
                   <FormGroup
                     label="City"
-                    isRequired
+                    isRequired={REQUIRE_HOME_ADDRESS}
                     className={fieldErrorClass('homeCity')}
                   >
                     <TextInput
@@ -1351,7 +1353,7 @@ export function MemberDetailPage() {
                   </FormGroup>
                   <FormGroup
                     label="State"
-                    isRequired
+                    isRequired={REQUIRE_HOME_ADDRESS}
                     className={fieldErrorClass('homeRegion')}
                   >
                     <TextInput
@@ -1361,7 +1363,7 @@ export function MemberDetailPage() {
                   </FormGroup>
                   <FormGroup
                     label="ZIP"
-                    isRequired
+                    isRequired={REQUIRE_HOME_ADDRESS}
                     className={fieldErrorClass('homePostalCode')}
                   >
                     <TextInput

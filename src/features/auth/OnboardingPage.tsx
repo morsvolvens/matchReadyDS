@@ -1,4 +1,4 @@
-import { APP_NAME } from '@/config/brand';
+import { APP_NAME, REQUIRE_HOME_ADDRESS } from '@/config/brand';
 import {
   useEffect,
   useMemo,
@@ -272,6 +272,7 @@ export function OnboardingPage() {
       case 'phone':
         return Boolean(phone.trim());
       case 'homeAddress':
+        if (!REQUIRE_HOME_ADDRESS) return true;
         return hasCompleteHomeAddress({
           homeStreet,
           homeCity,
@@ -970,7 +971,9 @@ function stepCopy(
     case 'homeAddress':
       return {
         title: 'What’s your home address?',
-        hint: 'Used for round-trip mileage for referees and CMOs. Include apt/suite if you have one.',
+        hint: REQUIRE_HOME_ADDRESS
+          ? 'Used for round-trip mileage for referees and CMOs. Include apt/suite if you have one.'
+          : 'Optional. Only used to work out mileage for long trips. Leave it blank and tap Continue to skip.',
       };
     case 'refereeLevel':
       return {

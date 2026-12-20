@@ -118,3 +118,4 @@ Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/m
 - A team's ID is its **club code + competition**. Changing a code or a competition makes a new team; the next sync moves games and Team Admin links to it (by code, or by name + competition). Add the Locations row before using a new code in the Schedule.
 - A club code must not match a venue code in Locations (that's why PCB the club is `PC`; `PCB` is its venue).
 - The installed app (PWA) keeps a cached copy: after a deploy, users may see the old version until they reload once or twice (or close and reopen the app).
+- Home address is optional for DSRRS (`REQUIRE_HOME_ADDRESS` in `src/config/brand.ts`). `firestore.rules` no longer requires address fields for Referee/CMO profiles; keep that after upstream merges and redeploy rules when it changes.

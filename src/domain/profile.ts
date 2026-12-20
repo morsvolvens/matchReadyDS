@@ -1,3 +1,4 @@
+import { REQUIRE_HOME_ADDRESS } from '@/config/brand';
 import type { Role, UserProfile } from './types';
 import {
   displayNameFromParts,
@@ -180,7 +181,7 @@ export function isProfileComplete(user: Pick<
   // Birthday, home address, and kit only for Referee / CMO.
   if (hasRefereeLensRole(user.roles)) {
     if (!user.birthday?.trim()) return false;
-    if (!hasCompleteHomeAddress(user)) return false;
+    if (REQUIRE_HOME_ADDRESS && !hasCompleteHomeAddress(user)) return false;
     if (
       !user.refereeingSince?.trim() ||
       !user.jerseySize?.trim() ||

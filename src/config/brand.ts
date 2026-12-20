@@ -16,6 +16,9 @@ export const SHOW_MATCH_TIER = !IS_DSRRS;
 /** Show flight/lodging (travel support) flags. DSRRS: not used; mileage only. */
 export const SHOW_TRAVEL_SUPPORT = !IS_DSRRS;
 
+/** Require a home address for Referee/CMO profiles. DSRRS: optional (privacy; Dec 19 call). */
+export const REQUIRE_HOME_ADDRESS = !IS_DSRRS;
+
 export const PUBLIC_CONTACT_EMAIL_DEFAULT = 'rabbitholeapps26@gmail.com';
 
 export const PUBLIC_CONTACT_EMAIL =
