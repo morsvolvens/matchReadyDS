@@ -118,3 +118,4 @@ Work is on branch `dsrrs/rebrand`, pushed to `origin` = github.com/morsvolvens/m
 - A team's ID is its **club code + competition**. Changing a code or a competition makes a new team; the next sync moves games and Team Admin links to it (by code, or by name + competition). Add the Locations row before using a new code in the Schedule.
 - A club code must not match a venue code in Locations (that's why PCB the club is `PC`; `PCB` is its venue).
 - The installed app (PWA) keeps a cached copy: after a deploy, users may see the old version until they reload once or twice (or close and reopen the app).
+- New fixture requests email every scheduler (assigner) plus `FIXTURE_REQUEST_NOTIFY_EMAILS` (comma-separated, e.g. the society inbox; set it in `functions/.env.<project>`, not in the repo) via the `notifyFixtureRequestCreated` trigger, which needs deploying.

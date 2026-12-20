@@ -5,6 +5,7 @@
 import { onRequest, onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { syncMatchReportScore } from './matchReportScores';
+import { notifyFixtureRequest, parseEmailList } from './fixtureRequestNotify';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import { initializeApp } from 'firebase-admin/app';
@@ -80,6 +81,32 @@ export const syncSubmittedMatchScore = onDocumentWritten(
     if (report?.slot !== 'mo' || report.status !== 'submitted') return;
     if (typeof report.matchId !== 'string' || !report.matchId || report.matchId.includes('/')) return;
     await syncMatchReportScore(db, event.params.orgId, report.matchId);
+  },
+);
+
+/** Extra addresses (e.g. the society inbox) emailed about new fixture requests. */
+const fixtureRequestNotifyEmails = defineString('FIXTURE_REQUEST_NOTIFY_EMAILS', {
+  default: '',
+});
+
+/** Team Admin submitted a fixture request: email schedulers (+ extra addresses). */
+export const notifyFixtureRequestCreated = onDocumentCreated(
+  'orgs/{orgId}/fixtureRequests/{requestId}',
+  async (event) => {
+    const request = event.data?.data();
+    if (!request) return;
+    const sent = await notifyFixtureRequest({
+      db,
+      orgId: event.params.orgId,
+      request,
+      extraEmails: parseEmailList(fixtureRequestNotifyEmails.value()),
+      enqueue: (mail) => enqueueMail(db, mail),
+    });
+    logger.info('fixture request notified', {
+      orgId: event.params.orgId,
+      requestId: event.params.requestId,
+      sent,
+    });
   },
 );
 
