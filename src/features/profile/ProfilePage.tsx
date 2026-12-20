@@ -883,7 +883,7 @@ export function ProfilePage() {
                 min={1}
                 max={20}
                 value={levelUnknown ? '' : refereeLevel}
-                isDisabled={levelUnknown}
+                placeholder={levelUnknown ? 'I don’t know' : 'e.g. 8'}
                 onChange={(_, v) => {
                   setLevelUnknown(false);
                   setRefereeLevel(v);

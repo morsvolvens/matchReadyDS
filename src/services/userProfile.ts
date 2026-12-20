@@ -248,7 +248,8 @@ export async function saveFirebaseProfile(
     fanTeamIds: next.fanTeamIds ?? [],
     fanTeamOther: next.fanTeamOther?.trim() || null,
     profileComplete: next.profileComplete,
-    refereeLevel: next.refereeLevel,
+    // null (not undefined) so switching back to "I don’t know" clears a saved number.
+    refereeLevel: next.refereeLevel ?? null,
     competitionAccess: next.competitionAccess,
     refereeingSince: next.refereeingSince,
     birthday: next.birthday,
