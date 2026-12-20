@@ -735,8 +735,8 @@ export function OnboardingPage() {
                 min={1}
                 max={20}
                 value={levelUnknown ? '' : refereeLevel}
-                isDisabled={levelUnknown}
                 onChange={(_, v) => {
+                  // Typing a number replaces "I don't know".
                   setLevelUnknown(false);
                   setRefereeLevel(v);
                 }}
@@ -751,8 +751,10 @@ export function OnboardingPage() {
                 }`}
                 aria-pressed={levelUnknown}
                 onClick={() => {
-                  setLevelUnknown(true);
-                  setRefereeLevel('');
+                  // Toggle, so a referee can undo "I don't know".
+                  const next = !levelUnknown;
+                  setLevelUnknown(next);
+                  if (next) setRefereeLevel('');
                 }}
               >
                 <span
