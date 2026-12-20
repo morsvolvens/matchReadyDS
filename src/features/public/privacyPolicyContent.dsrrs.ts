@@ -47,6 +47,7 @@ export const DSRRS_PRIVACY_POLICY_SECTIONS: PrivacyPolicySection[] = [
         title: 'Sign-in providers',
         paragraphs: [
           'When You sign in with Google or Apple, We receive Your basic account details from that provider, such as Your name and email address. Sign-in does not give Us access to Your Google Drive, Sheets, or any other files.',
+          'If You create an account with an email address and password instead, Your password is handled by Firebase Authentication (a Google service) and is never visible to Us; We store only Your email address and the profile details You enter.',
         ],
       },
       {

@@ -1010,6 +1010,9 @@ export const submitTeamLinkRequests = onCall(
       uid: request.auth.uid,
       teamIds,
       serviceAccountJson: sa,
+      emailVerified:
+        request.auth.token.firebase?.sign_in_provider !== 'password' ||
+        request.auth.token.email_verified === true,
     });
   },
 );

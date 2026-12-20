@@ -11,7 +11,8 @@ import {
 } from '@/features/auth/SocialSignInButtons';
 import { appBuildLabel } from '@/app/appBuild';
 import { PwaInstallCard } from '@/ui/PwaInstallCard';
-import { APP_NAME } from '@/config/brand';
+import { APP_NAME, SHOW_EMAIL_PASSWORD_SIGNIN } from '@/config/brand';
+import { EmailPasswordSignIn } from '@/features/auth/EmailPasswordSignIn';
 import { ThemeToggle } from '@/ui/ThemeToggle';
 import { BrandLogo } from '@/ui/BrandLogo';
 import { PublicFooter } from '@/features/public/PublicFooter';
@@ -157,6 +158,7 @@ export function LoginPage() {
           disabled={busy}
           onClick={() => void onApple()}
         />
+        {SHOW_EMAIL_PASSWORD_SIGNIN && <EmailPasswordSignIn disabled={busy} />}
         {showcaseEnabled && (
           <Button
             variant="link"
